@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.4.4
+
+### Español
+
+- **Error corregido:** el emote de GTA VI de Starvios (`:starvios_gtavi:`) salía como texto en el chat. Ahora se ve como imagen, igual que en la web de Starvios.
+
+### English
+
+- **Bug fixed:** Starvios' GTA VI emote (`:starvios_gtavi:`) showed up as text in the chat. It now shows as an image, like on the Starvios website.
+
 ## 2.4.3
 
 ### Español
