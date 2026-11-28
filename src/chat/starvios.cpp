@@ -287,6 +287,22 @@ bool isPlatformImageUrl(const QString &address)
 	return url.host() == QUrl(QLatin1String(kSiteUrl)).host() || url.host() == QUrl(credentials().projectUrl).host();
 }
 
+// La dirección de una imagen guardada, como la arma la página: una URL de Starvios tal cual, una
+// ruta de la web ("/__l5e/assets-v1/...", el emote de la plataforma :starvios_gtavi:) o una ruta
+// del almacenamiento, que se sirve por /api/public/img. Vacía si no es ninguna de esas.
+QString storedImageUrl(const QString &path, int width = 0)
+{
+	static const QRegularExpression siteAsset(
+		QStringLiteral("^/(?:__l5e/assets-v1|api/public)/[A-Za-z0-9_./-]{1,255}$"));
+	if (isPlatformImageUrl(path))
+		return path;
+	if (siteAsset.match(path).hasMatch() && !path.contains(QStringLiteral("..")))
+		return QLatin1String(kSiteUrl) + path;
+	if (validPath(path))
+		return imageUrl(path, width);
+	return {};
+}
+
 QString encoded(const QString &value)
 {
 	return QString::fromLatin1(QUrl::toPercentEncoding(value));
@@ -399,9 +415,9 @@ EmoteMap parseEmoteCatalog(const QJsonObject &response)
 			break;
 		const QJsonObject row = value.toObject();
 		const QString code = jsonText(row.value(QStringLiteral("code")));
-		const QString path = jsonText(row.value(QStringLiteral("storage_path")));
-		if (validCode.match(code).hasMatch() && validPath(path))
-			out.insert(code.toLower(), imageUrl(path));
+		const QString url = storedImageUrl(jsonText(row.value(QStringLiteral("storage_path"))));
+		if (validCode.match(code).hasMatch() && !url.isEmpty())
+			out.insert(code.toLower(), url);
 	}
 	return out;
 }
@@ -573,10 +589,7 @@ Profile profileFromDiscovery(const QJsonObject &response)
 	if (profile.name.isEmpty())
 		profile.name = jsonText(channel.value(QStringLiteral("username")));
 	const QString avatar = jsonText(channel.value(QStringLiteral("avatar_url")));
-	if (isPlatformImageUrl(avatar))
-		profile.avatar = avatar;
-	else if (validPath(avatar))
-		profile.avatar = imageUrl(avatar, 128);
+	profile.avatar = storedImageUrl(avatar, 128);
 	return profile;
 }
 

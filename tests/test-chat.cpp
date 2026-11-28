@@ -708,6 +708,20 @@ private slots:
 		QCOMPARE(emotes.size(), qsizetype(1));
 		QCOMPARE(emotes.value("abc_d"), QString("https://starvios.com/api/public/img?p=c1%2Fabc%20d.png"));
 		QVERIFY(starvios::parseEmoteCatalog(QJsonObject{{"rows", "x"}}).isEmpty());
+		// El emote de la plataforma (:starvios_gtavi:) está en una ruta de la web, no del almacenamiento.
+		auto row = [](const char *code, const char *path) { return QJsonObject{{"code", code}, {"storage_path", path}}; };
+		const starvios::EmoteMap platform = starvios::parseEmoteCatalog(QJsonObject{{"rows", QJsonArray{
+			row("starvios_gtavi", "/__l5e/assets-v1/58fa43be-f1da/gtavi-logo.webp"),
+			row("web", "https://starvios.com/api/public/img?p=x.png"),
+			row("fuera", "https://evil.example/x.png"),
+			row("subir", "/__l5e/assets-v1/../../secreto"),
+			row("otra", "/etc/passwd"),
+		}}});
+		QCOMPARE(platform.value("starvios_gtavi"),
+			 QString("https://starvios.com/__l5e/assets-v1/58fa43be-f1da/gtavi-logo.webp"));
+		QCOMPARE(platform.value("web"), QString("https://starvios.com/api/public/img?p=x.png"));
+		QCOMPARE(platform.size(), qsizetype(2));
+		QCOMPARE(starvios::splitBody("hola :starvios_gtavi:", platform)[1].toObject()["type"].toString(), QString("emote"));
 		// Mayúsculas indiferentes, como en la página, y códigos pegados.
 		const QJsonArray parts = starvios::splitBody(":ABC_D::abc_d:", emotes);
 		QCOMPARE(parts.size(), qsizetype(2));
