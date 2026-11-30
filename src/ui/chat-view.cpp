@@ -33,6 +33,7 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
+#include <QSet>
 #include <QShortcut>
 #include <QTextBlock>
 #include <QTextBlockUserData>
@@ -266,11 +267,42 @@ QString ChatView::html(const QJsonObject &m) const
 				       .arg(muted.name(), QLocale().toString(time, QLocale::ShortFormat).toHtmlEscaped());
 		}
 	}
-	out += QStringLiteral("<img src=\"mc-icon:%1\" width=\"%2\" height=\"%2\">&nbsp;").arg(platform).arg(icon);
+	// A quién responde: una línea pequeña encima.
+	const QJsonObject reply = m.value("reply").toObject();
+	if (!reply.isEmpty()) {
+		QString text = reply.value("text").toString();
+		if (text.size() > 90)
+			text = text.left(89) + QChar(0x2026);
+		out += QStringLiteral("<span style=\"color:%1; font-size:small;\">&#8618; <b>%2</b>%3</span><br>")
+			       .arg(muted.name(), reply.value("author").toString().toHtmlEscaped(),
+				    text.isEmpty() ? QString() : QStringLiteral(": ") + text.toHtmlEscaped());
+	}
 
+	out += QStringLiteral("<img src=\"mc-icon:%1\" width=\"%2\" height=\"%2\">&nbsp;").arg(platform).arg(icon);
+	if (m.value("first").toBool())
+		out += QStringLiteral("<span style=\"background-color:#f5b942; color:#000000; font-size:small; "
+				      "font-weight:bold;\">&nbsp;%1&nbsp;</span>&nbsp;")
+			       .arg(i18n::tr("Overlay.First").toHtmlEscaped());
+
+	// Las imágenes de las insignias de la plataforma; los roles sin imagen, como texto.
+	QSet<QString> covered;
+	int images = 0;
+	for (const QJsonValue v : m.value("badgeImages").toArray()) {
+		const QJsonObject b = v.toObject();
+		const QString url = b.value("url").toString();
+		if (!url.startsWith(QLatin1String("https://")) || ++images > 5)
+			continue;
+		covered.insert(b.value("role").toString());
+		out += QStringLiteral("<img src=\"%1\" height=\"%2\" title=\"%3\">&nbsp;")
+			       .arg(url.toHtmlEscaped())
+			       .arg(icon)
+			       .arg(b.value("title").toString().toHtmlEscaped());
+	}
 	for (const QJsonValue b : m.value("badges").toArray()) {
 		QString label;
 		QColor bg;
+		if (covered.contains(b.toString()))
+			continue;
 		if (ui::badgeStyle(b.toString(), label, bg))
 			out += QStringLiteral("<span style=\"background-color:%1; color:#ffffff; font-size:small; "
 					      "font-weight:bold;\">&nbsp;%2&nbsp;</span>&nbsp;")
@@ -280,7 +312,8 @@ QString ChatView::html(const QJsonObject &m) const
 	if (!amount.isEmpty()) {
 		// Super Chat de YouTube: el monto con el color de su nivel.
 		const QColor tier(m.value("paid").toObject().value("body").toString());
-		const QColor chip = tier.isValid() ? tier : ui::platformColor(platform);
+		const QColor accent(m.value("accent").toString());
+		const QColor chip = tier.isValid() ? tier : accent.isValid() ? accent : ui::platformColor(platform);
 		const bool dark = 0.299 * chip.red() + 0.587 * chip.green() + 0.114 * chip.blue() <= 150;
 		out += QStringLiteral("<span style=\"background-color:%1; color:%2; font-weight:bold;\">"
 				      "&nbsp;%3&nbsp;</span>&nbsp;")

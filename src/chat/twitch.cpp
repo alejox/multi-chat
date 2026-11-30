@@ -3,10 +3,12 @@
 #include "platforms.hpp"
 #include "message.hpp"
 
+#include <QDateTime>
 #include <QJsonDocument>
 #include <QRandomGenerator>
 
 #include <algorithm>
+#include <mutex>
 #include <tuple>
 #include <vector>
 
@@ -68,7 +70,133 @@ QStringList badges(const QString &tag)
 	return out;
 }
 
+// El rol que representa una insignia (lo que badges() pone en la lista), o vacío.
+QString roleOf(const QString &set)
+{
+	if (set == "broadcaster")
+		return "owner";
+	if (set == "founder" || set == "subscriber")
+		return "subscriber";
+	if (set == "moderator" || set == "vip" || set == "staff")
+		return set;
+	if (set == "partner")
+		return "verified";
+	return {};
+}
+
+std::mutex globalBadgesMutex;
+BadgeSet globalBadgesCache;
+qint64 globalBadgesAt = 0;
+
+QJsonArray gqlBadges(const QString &query, const QStringList &path)
+{
+	const net::Response res = net::postJson(
+		"https://gql.twitch.tv/gql", QJsonDocument(QJsonObject{{"query", query}}).toJson(QJsonDocument::Compact).toStdString(),
+		{{"Client-Id", kGqlClientId}}, 10000);
+	if (!res.ok())
+		return {};
+	QJsonValue v = QJsonDocument::fromJson(QByteArray::fromStdString(res.body)).object().value("data");
+	for (const QString &key : path)
+		v = v.toObject().value(key);
+	return v.toArray();
+}
+
+// Las insignias de Twitch cambian poco: se piden una vez cada 6 horas para todos los canales.
+BadgeSet globalBadges()
+{
+	std::lock_guard<std::mutex> lock(globalBadgesMutex);
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
+	if (globalBadgesCache.isEmpty() || now - globalBadgesAt > 6 * 3600 * 1000) {
+		const BadgeSet fresh = parseBadgeSet(gqlBadges(
+			QStringLiteral("query{badges{setID version title imageURL(size:QUADRUPLE)}}"), {"badges"}));
+		if (!fresh.isEmpty() || globalBadgesCache.isEmpty()) {
+			globalBadgesCache = fresh;
+			// Si falló, se reintenta en 10 minutos.
+			globalBadgesAt = fresh.isEmpty() ? now - 6 * 3600 * 1000 + 10 * 60 * 1000 : now;
+		}
+	}
+	return globalBadgesCache;
+}
+
+BadgeSet channelBadges(const QString &login)
+{
+	return parseBadgeSet(gqlBadges(
+		QStringLiteral("query{user(login:\"%1\"){broadcastBadges{setID version title imageURL(size:QUADRUPLE)}}}")
+			.arg(login),
+		{"user", "broadcastBadges"}));
+}
+
+// Quita los primeros `count` caracteres de texto (no toca emotes; para si llega a uno).
+QJsonArray dropLeadingText(const QJsonArray &parts, qsizetype count)
+{
+	QJsonArray out;
+	for (const QJsonValue v : parts) {
+		QJsonObject p = v.toObject();
+		if (count > 0) {
+			if (p.value("type").toString() != "text") {
+				count = 0;
+			} else {
+				const QString text = p.value("text").toString();
+				if (text.size() <= count) {
+					count -= text.size();
+					continue;
+				}
+				p.insert("text", text.mid(count));
+				count = 0;
+			}
+		}
+		out.append(p);
+	}
+	return out;
+}
+
 } // namespace
+
+BadgeSet parseBadgeSet(const QJsonArray &badges)
+{
+	BadgeSet out;
+	for (const QJsonValue v : badges) {
+		const QJsonObject b = v.toObject();
+		const QString set = b.value("setID").toString(), version = b.value("version").toString();
+		const QString url = b.value("imageURL").toString();
+		if (set.isEmpty() || !url.startsWith(QLatin1String("https://")))
+			continue;
+		out.insert(set + '/' + version, QJsonObject{{"url", url}, {"title", b.value("title").toString()}});
+	}
+	return out;
+}
+
+QJsonArray badgeImages(const QString &tag, const BadgeSet &channel, const BadgeSet &global)
+{
+	QJsonArray out;
+	for (const QString &b : tag.split(',', Qt::SkipEmptyParts)) {
+		auto it = channel.constFind(b);
+		if (it == channel.constEnd()) {
+			it = global.constFind(b);
+			if (it == global.constEnd())
+				continue;
+		}
+		const QJsonObject image = badgeImage(it->value("url").toString(), it->value("title").toString(),
+						     roleOf(b.section('/', 0, 0)));
+		if (!image.isEmpty())
+			out.append(image);
+	}
+	return out;
+}
+
+QString announcementColor(const QString &name)
+{
+	// El primer color del degradado con que Twitch pinta cada anuncio.
+	if (name == "BLUE")
+		return "#00d6d6";
+	if (name == "GREEN")
+		return "#00db84";
+	if (name == "ORANGE")
+		return "#ffb31a";
+	if (name == "PURPLE")
+		return "#9146ff";
+	return "#9146ff"; // PRIMARY: el color del canal, que IRC no dice
+}
 
 IrcMessage parseIrc(const QString &input)
 {
@@ -146,7 +274,8 @@ QJsonArray splitEmotes(const QString &body, const QString &emotesTag)
 	return parts;
 }
 
-QJsonObject toMessage(const IrcMessage &msg, const QString &channel)
+QJsonObject toMessage(const IrcMessage &msg, const QString &channel, const BadgeSet *channelBadges,
+		      const BadgeSet *globalBadges)
 {
 	QString author = msg.tags.value("display-name");
 	if (author.isEmpty())
@@ -157,9 +286,18 @@ QJsonObject toMessage(const IrcMessage &msg, const QString &channel)
 	o.badges = badges(msg.tags.value("badges"));
 	o.id = msg.tags.value("id");
 	o.authorId = msg.tags.value("user-id");
+	if (channelBadges || globalBadges)
+		o.badgeImages = badgeImages(msg.tags.value("badges"), channelBadges ? *channelBadges : BadgeSet(),
+					    globalBadges ? *globalBadges : BadgeSet());
 
 	if (msg.command == "PRIVMSG") {
 		QString body = msg.params.isEmpty() ? QString() : msg.params.last();
+		o.first = msg.tags.value("first-msg") == "1";
+		o.replyAuthor = msg.tags.value("reply-parent-display-name");
+		if (o.replyAuthor.isEmpty())
+			o.replyAuthor = msg.tags.value("reply-parent-user-login");
+		if (!o.replyAuthor.isEmpty())
+			o.replyText = msg.tags.value("reply-parent-msg-body");
 		if (body.startsWith("\x01"
 				    "ACTION ") &&
 		    body.endsWith('\x01')) {
@@ -171,12 +309,25 @@ QJsonObject toMessage(const IrcMessage &msg, const QString &channel)
 			o.kind = "highlight";
 			o.amount = bits + " bits";
 		}
-		return makeMessage("twitch", channel, author, splitEmotes(body, msg.tags.value("emotes")), o);
+		QJsonArray parts = splitEmotes(body, msg.tags.value("emotes"));
+		// Twitch empieza la respuesta con "@autor ": ya se ve en la línea de la respuesta.
+		if (!o.replyAuthor.isEmpty()) {
+			for (const QString &name : {o.replyAuthor, msg.tags.value("reply-parent-user-login")}) {
+				const QString mention = '@' + name + ' ';
+				if (!name.isEmpty() && body.startsWith(mention, Qt::CaseInsensitive)) {
+					parts = dropLeadingText(parts, mention.size());
+					break;
+				}
+			}
+		}
+		return makeMessage("twitch", channel, author, parts, o);
 	}
 	if (msg.command == "USERNOTICE") {
 		const QString body = msg.params.size() > 1 ? msg.params.last() : QString();
 		o.kind = "highlight";
 		o.system = msg.tags.value("system-msg");
+		if (msg.tags.value("msg-id") == "announcement")
+			o.accent = announcementColor(msg.tags.value("msg-param-color"));
 		return makeMessage("twitch", channel, author,
 				   body.isEmpty() ? QJsonArray() : splitEmotes(body, msg.tags.value("emotes")), o);
 	}
@@ -252,6 +403,22 @@ Profile fetchProfile(const QString &channel)
 	return profileFromGql(QJsonDocument::fromJson(QByteArray::fromStdString(res.body)).object());
 }
 
+QStringList roomModes(const QHash<QString, QString> &tags)
+{
+	QStringList modes;
+	if (tags.value("subs-only") == "1")
+		modes << "subs";
+	if (tags.value("emote-only") == "1")
+		modes << "emotes";
+	const int followers = tags.value("followers-only", "-1").toInt();
+	if (followers >= 0)
+		modes << QStringLiteral("followers:%1").arg(followers);
+	const int slow = tags.value("slow").toInt();
+	if (slow > 0)
+		modes << QStringLiteral("slow:%1").arg(slow);
+	return modes;
+}
+
 class TwitchConnector : public Connector {
 public:
 	using Connector::Connector;
@@ -265,6 +432,9 @@ protected:
 		ws->send("PASS SCHMOOPIIE");
 		ws->send("NICK justinfan" + std::to_string(QRandomGenerator::global()->bounded(10000, 99999)));
 		ws->send("JOIN #" + chan.toStdString());
+		// Las imágenes de las insignias: las de Twitch y las propias del canal (suscripción, bits).
+		const BadgeSet global = globalBadges();
+		const BadgeSet own = channelBadges(chan);
 
 		std::string data;
 		while (!stopped()) {
@@ -280,6 +450,12 @@ protected:
 										  : msg.params.last().toStdString()));
 				} else if (msg.command == "ROOMSTATE" || msg.command == "366") {
 					report_("connected", Text());
+					if (msg.command == "ROOMSTATE") {
+						// Twitch manda solo lo que cambió: se guarda el estado completo.
+						for (auto it = msg.tags.constBegin(); it != msg.tags.constEnd(); ++it)
+							roomState_.insert(it.key(), it.value());
+						post_(roomStateEvent("twitch", roomModes(roomState_)));
+					}
 				} else if (msg.command == "RECONNECT") {
 					throw ChatError(Text{"Error.Reconnect", {"Twitch"}});
 				} else if (msg.command == "NOTICE" &&
@@ -290,13 +466,16 @@ protected:
 					if (!d.isEmpty())
 						post_(d);
 				} else {
-					QJsonObject m = toMessage(msg, chan);
+					QJsonObject m = toMessage(msg, chan, &own, &global);
 					if (!m.isEmpty())
 						post_(m);
 				}
 			}
 		}
 	}
+
+private:
+	QHash<QString, QString> roomState_;
 };
 
 std::shared_ptr<Connector> create(const SourceInfo &s, Connector::PostFn post, Connector::ReportFn report)

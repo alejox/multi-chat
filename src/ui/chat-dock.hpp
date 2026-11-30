@@ -44,6 +44,8 @@ private:
 	void closeSearch();
 	void updateSearchCount();
 	void setShowTimestamps(bool show);
+	// Encuesta, mensaje fijado y modos del chat (ChatManager::chatEvents) en una franja arriba.
+	void updateChatEvents();
 
 	QLabel *status_ = nullptr;
 	QLabel *statusEye_ = nullptr;     // tinted eye icon before the total viewers
@@ -57,6 +59,7 @@ private:
 	QList<QPair<QToolButton *, QString>> iconButtons_; // button, icon name
 	QWidget *update_ = nullptr;
 	QLabel *errors_ = nullptr;
+	QLabel *chatEvents_ = nullptr;
 	QWidget *empty_ = nullptr;
 	ChatView *view_ = nullptr;
 	QWidget *undoBar_ = nullptr;

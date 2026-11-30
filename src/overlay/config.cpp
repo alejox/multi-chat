@@ -96,6 +96,11 @@ void readTextStyle(QJsonObject &config, obs_data_t *settings, Kind kind)
 void addPageTexts(QJsonObject &config, Kind kind)
 {
 	config.insert("memberBadge", i18n::tr("Badge.Member"));
+	config.insert("firstLabel", i18n::tr("Overlay.First"));
+	config.insert("pollLabel", i18n::tr("Overlay.Poll"));
+	config.insert("predictionLabel", i18n::tr("Overlay.Prediction"));
+	config.insert("pinnedLabel", i18n::tr("Overlay.Pinned"));
+	config.insert("closedLabel", i18n::tr("Overlay.Closed"));
 	if (kind == Kind::Featured) {
 		config.insert("sampleText", i18n::tr("Featured.SampleText"));
 		return;
@@ -121,6 +126,8 @@ QJsonObject readConfig(Kind kind, obs_data_t *settings)
 			{"halign", obs_data_get_string(settings, "halign")},
 			{"icons", obs_data_get_bool(settings, "icons")},
 			{"badges", obs_data_get_bool(settings, "badges")},
+			{"badgeStyle", obs_data_get_string(settings, "badge_style")},
+			{"badgeSet", obs_data_get_string(settings, "badge_set")},
 			{"padY", (int)obs_data_get_int(settings, "pad_y")},
 			{"padX", (int)obs_data_get_int(settings, "pad_x")},
 			{"background", obs_data_get_bool(settings, "background")},
@@ -175,6 +182,11 @@ QJsonObject readConfig(Kind kind, obs_data_t *settings)
 		{"platforms", platforms},
 		{"icons", obs_data_get_bool(settings, "icons")},
 		{"badges", obs_data_get_bool(settings, "badges")},
+		{"badgeStyle", obs_data_get_string(settings, "badge_style")},
+		{"badgeSet", obs_data_get_string(settings, "badge_set")},
+		{"replies", obs_data_get_bool(settings, "replies")},
+		{"firstMsg", obs_data_get_bool(settings, "first_msg")},
+		{"chatExtras", obs_data_get_bool(settings, "chat_extras")},
 		{"background", obs_data_get_bool(settings, "background")},
 		{"panel", obs_data_get_bool(settings, "panel")},
 		{"style", obs_data_get_string(settings, "style")},

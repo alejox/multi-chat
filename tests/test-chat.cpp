@@ -1497,6 +1497,174 @@ private slots:
 		QCOMPARE(m["id"].toString(), QString("abc-1"));
 	}
 
+	void twitchBadgeImagesRepliesAndFirst()
+	{
+		const twitch::BadgeSet global = twitch::parseBadgeSet(QJsonArray{
+			QJsonObject{{"setID", "moderator"}, {"version", "1"}, {"title", "Moderator"}, {"imageURL", "https://cdn/mod"}},
+			QJsonObject{{"setID", "subscriber"}, {"version", "12"}, {"title", "1-Year Sub"}, {"imageURL", "https://cdn/gsub"}},
+			QJsonObject{{"setID", "miami-chain"}, {"version", "1"}, {"title", "Miami Chain"}, {"imageURL", "https://cdn/miami"}},
+			QJsonObject{{"setID", "bad"}, {"version", "1"}, {"title", "x"}, {"imageURL", "http://insecure"}},
+		});
+		QCOMPARE(global.size(), qsizetype(3));
+		// El canal manda sobre las globales (su propia insignia de suscriptor).
+		const twitch::BadgeSet channel = twitch::parseBadgeSet(QJsonArray{
+			QJsonObject{{"setID", "subscriber"}, {"version", "12"}, {"title", "Sub del canal"}, {"imageURL", "https://cdn/csub"}}});
+		const QJsonArray images = twitch::badgeImages("moderator/1,subscriber/12,miami-chain/1,unknown/1", channel, global);
+		QCOMPARE(images.size(), qsizetype(3));
+		QCOMPARE(images[0].toObject()["role"].toString(), QString("moderator"));
+		QCOMPARE(images[1].toObject()["url"].toString(), QString("https://cdn/csub"));
+		QCOMPARE(images[1].toObject()["role"].toString(), QString("subscriber"));
+		QVERIFY(!images[2].toObject().contains("role")); // de evento: sin rol
+
+		// Respuesta: el "@autor " del principio sobra (se ve en la línea de la respuesta).
+		const QJsonObject reply = twitch::toMessage(
+			twitch::parseIrc("@badges=moderator/1;display-name=Leo;first-msg=1;id=r1;reply-parent-display-name=Ana;"
+					 "reply-parent-msg-body=¿qué\\sjuego\\ses?;reply-parent-user-login=ana "
+					 ":leo!leo@leo.tmi.twitch.tv PRIVMSG #c :@ana es GTA"),
+			"c", &channel, &global);
+		QCOMPARE(reply["reply"].toObject()["author"].toString(), QString("Ana"));
+		QCOMPARE(reply["reply"].toObject()["text"].toString(), QString::fromUtf8("¿qué juego es?"));
+		QCOMPARE(reply["parts"].toArray()[0].toObject()["text"].toString(), QString("es GTA"));
+		QVERIFY(reply["first"].toBool());
+		QCOMPARE(reply["badgeImages"].toArray().size(), qsizetype(1));
+		// Sin conjuntos de insignias no hay imágenes; sin respuesta ni primer mensaje, nada de eso.
+		const QJsonObject plain = twitch::toMessage(twitch::parseIrc("@badges=moderator/1 :u!u@u PRIVMSG #c :hola"), "c");
+		QVERIFY(!plain.contains("badgeImages") && !plain.contains("reply") && !plain.contains("first"));
+
+		// Anuncio: su color.
+		const QJsonObject announce = twitch::toMessage(
+			twitch::parseIrc("@display-name=Mod;msg-id=announcement;msg-param-color=GREEN;system-msg= "
+					 ":tmi.twitch.tv USERNOTICE #c :aviso"),
+			"c");
+		QCOMPARE(announce["accent"].toString(), QString("#00db84"));
+		QCOMPARE(twitch::announcementColor("PRIMARY"), QString("#9146ff"));
+
+		QCOMPARE(twitch::roomModes({{"subs-only", "1"}, {"followers-only", "10"}, {"slow", "30"}, {"emote-only", "0"}}),
+			 QStringList({"subs", "followers:10", "slow:30"}));
+		QCOMPARE(twitch::roomModes({{"followers-only", "-1"}, {"slow", "0"}}), QStringList());
+	}
+
+	void kickBadgesRepliesAndEvents()
+	{
+		const kick::SubscriberBadges subs = kick::parseSubscriberBadges(QJsonArray{
+			QJsonObject{{"months", 6}, {"badge_image", QJsonObject{{"src", "https://files.kick.com/sub6.png"}}}},
+			QJsonObject{{"months", 1}, {"badge_image", QJsonObject{{"src", "https://files.kick.com/sub1.png"}}}},
+		});
+		QCOMPARE(subs.first().first, 1);
+		const QJsonObject data = QJsonDocument::fromJson(fixture(20))
+						 .object();
+		const QJsonObject m = kick::toMessage(data, "c", subs);
+		const QJsonArray images = m["badgeImages"].toArray();
+		QCOMPARE(images.size(), qsizetype(3));
+		QCOMPARE(images[0].toObject()["url"].toString(), QString("https://files.kick.com/sub6.png")); // 8 meses → la de 6
+		QCOMPARE(images[0].toObject()["role"].toString(), QString("subscriber"));
+		QCOMPARE(images[1].toObject()["title"].toString(), QString("level 24"));
+		QCOMPARE(m["reply"].toObject()["author"].toString(), QString("Ana"));
+		QCOMPARE(m["reply"].toObject()["text"].toString(), QString("hola hey"));
+
+		const QJsonObject reward = kick::toEventMessage(
+			"RewardRedeemedEvent",
+			QJsonObject{{"reward_title", "Hidratarse"}, {"username", "Eva"}, {"user_id", 9},
+				    {"user_input", "ya"}, {"reward_background_color", "#FFC466"}},
+			"c");
+		QCOMPARE(reward["kind"].toString(), QString("highlight"));
+		QCOMPARE(reward["author"].toString(), QString("Eva"));
+		QCOMPARE(reward["system"].toString(), QString("Eva redeemed Hidratarse"));
+		QCOMPARE(reward["accent"].toString(), QString("#ffc466"));
+		QCOMPARE(reward["parts"].toArray()[0].toObject()["text"].toString(), QString("ya"));
+
+		const QJsonObject kicks = kick::toEventMessage(
+			"KicksGifted",
+			QJsonDocument::fromJson(fixture(21)).object(),
+			"c");
+		QCOMPARE(kicks["amount"].toString(), QString("10 KICKS"));
+		QCOMPARE(kicks["system"].toString(), QString("Beto sent Hype"));
+		QCOMPARE(kicks["id"].toString(), QString("g1"));
+		QVERIFY(kick::toEventMessage("App\\Events\\Nada", {}, "c").isEmpty());
+		QCOMPARE(kick::toEventMessage("App\\Events\\GiftedSubscriptionsEvent",
+					      QJsonObject{{"gifter_username", "Rey"}, {"gifted_usernames", QJsonArray{"a", "b", "c"}}}, "c")["system"]
+				 .toString(),
+			 QString("Rey gifted 3 subs"));
+
+		const QJsonObject prediction = kick::toPrediction(QJsonDocument::fromJson(fixture(22)).object());
+		QVERIFY(chat::isChatEvent(prediction));
+		QCOMPARE(prediction["kind"].toString(), QString("prediction"));
+		QCOMPARE(prediction["options"].toArray()[0].toObject()["percent"].toDouble(), 75.0);
+		QVERIFY(!prediction["closed"].toBool());
+		QVERIFY(kick::toPrediction(QJsonObject{{"prediction", QJsonObject{{"id", "p1"}, {"state", "CANCELLED"}}}})["remove"].toBool());
+		QVERIFY(kick::toPrediction({}).isEmpty());
+	}
+
+	void youtubeBadgesPollsAndPinned()
+	{
+		const QJsonObject action = QJsonDocument::fromJson(fixture(23))
+					   .object();
+		const QJsonObject m = youtube::toMessage(action, "@c");
+		QCOMPARE(m["badges"].toArray(), (QJsonArray{"member", "moderator"}));
+		QCOMPARE(m["badgeImages"].toArray().size(), qsizetype(1));
+		QCOMPARE(m["badgeImages"].toArray()[0].toObject()["url"].toString(), QString("https://yt3.ggpht.com/a=s32"));
+		QCOMPARE(m["badgeImages"].toArray()[0].toObject()["role"].toString(), QString("member"));
+
+		const QJsonObject poll = youtube::toChatEvent(QJsonDocument::fromJson(fixture(24))
+							      .object(),
+						      "@c");
+		QCOMPARE(poll["type"].toString(), QString("poll"));
+		QCOMPARE(poll["title"].toString(), QString::fromUtf8("¿Qué vemos?"));
+		QCOMPARE(poll["total"].toString(), QString("1149 votos"));
+		QCOMPARE(poll["options"].toArray()[0].toObject()["percent"].toDouble(), 39.0);
+		QCOMPARE(poll["options"].toArray()[1].toObject()["percent"].toDouble(), 61.0);
+		QVERIFY(youtube::toChatEvent(QJsonObject{{"closeLiveChatActionPanelAction", QJsonObject{}}}, "@c")["remove"].toBool());
+
+		const QJsonObject banner{{"addBannerToLiveChatCommand",
+					  QJsonObject{{"bannerRenderer",
+						       QJsonObject{{"liveChatBannerRenderer",
+								    QJsonObject{{"bannerType", "LIVE_CHAT_BANNER_TYPE_PINNED_MESSAGE"},
+										{"contents", action["addChatItemAction"].toObject()["item"]}}}}}}}};
+		const QJsonObject pinned = youtube::toChatEvent(banner, "@c");
+		QCOMPARE(pinned["type"].toString(), QString("pinned"));
+		QCOMPARE(pinned["message"].toObject()["author"].toString(), QString("Marta"));
+		QVERIFY(youtube::toChatEvent(QJsonObject{{"removeBannerForLiveChatCommand", QJsonObject{}}}, "@c")["remove"].toBool());
+		QVERIFY(youtube::toChatEvent(QJsonObject{{"otraCosa", QJsonObject{}}}, "@c").isEmpty());
+
+		const QString page = QStringLiteral("<script>window[\"ytInitialData\"] = %1;</script>")
+					     .arg(QString::fromUtf8(QJsonDocument(QJsonObject{
+						     {"x", QJsonObject{{"liveChatBannerRenderer", banner["addBannerToLiveChatCommand"]
+											   .toObject()["bannerRenderer"]
+											   .toObject()["liveChatBannerRenderer"]}}}})
+										.toJson(QJsonDocument::Compact)));
+		QCOMPARE(youtube::eventsFromPage(page, "@c").size(), qsizetype(1));
+	}
+
+	void starviosBadgesRepliesAndPolls()
+	{
+		const QJsonObject row = QJsonDocument::fromJson(fixture(25)).object();
+		const QJsonObject m = starvios::toMessage(row, "c");
+		QCOMPARE(m["badgeImages"].toArray().size(), qsizetype(2));
+		QVERIFY(m["badgeImages"].toArray()[0].toObject()["url"].toString().startsWith("https://starvios.com/__l5e/"));
+		QCOMPARE(m["reply"].toObject()["author"].toString(), QString("Ana"));
+		QCOMPARE(m["reply"].toObject()["text"].toString(), QString::fromUtf8("¿vamos?"));
+
+		const qint64 now = QDateTime(QDate(2026, 11, 30), QTime(12, 0), Qt::UTC).toMSecsSinceEpoch();
+		const QJsonObject poll = starvios::interactiveEvent(
+			QJsonDocument::fromJson(fixture(26)).object(),
+			now);
+		QCOMPARE(poll["kind"].toString(), QString("poll"));
+		QCOMPARE(poll["options"].toArray()[0].toObject()["percent"].toDouble(), 75.0);
+		QVERIFY(!poll["closed"].toBool());
+		const QJsonObject ended = starvios::interactiveEvent(
+			QJsonDocument::fromJson(fixture(27)).object(),
+			now);
+		QVERIFY(ended["closed"].toBool());
+		const QJsonObject prediction = starvios::interactiveEvent(
+			QJsonDocument::fromJson(fixture(28)).object(),
+			now);
+		QCOMPARE(prediction["kind"].toString(), QString("prediction"));
+		QCOMPARE(prediction["options"].toArray()[1].toObject()["percent"].toDouble(), 75.0);
+		QVERIFY(prediction["closed"].toBool());
+		QVERIFY(starvios::interactiveEvent(QJsonObject{{"poll", QJsonValue::Null}, {"prediction", QJsonValue::Null}}, now)["remove"]
+				.toBool());
+	}
+
 	void twitchUnicodeAndAction()
 	{
 		// El emoji ocupa 2 unidades UTF-16 pero 1 punto de código: Kappa empieza en 2.

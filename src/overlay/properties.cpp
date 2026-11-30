@@ -10,6 +10,21 @@
 
 namespace overlay_source {
 
+// Insignias: las imágenes de cada plataforma o las pastillas de texto, y cuáles.
+void addBadgeOptions(obs_properties_t *group)
+{
+	obs_property_t *style = obs_properties_add_list(group, "badge_style", obs_module_text("Source.BadgeStyle"),
+							OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(style, obs_module_text("Source.BadgeStyle.Image"), "image");
+	obs_property_list_add_string(style, obs_module_text("Source.BadgeStyle.Text"), "text");
+	obs_property_set_long_description(style, obs_module_text("Source.BadgeStyle.Help"));
+	obs_property_t *set = obs_properties_add_list(group, "badge_set", obs_module_text("Source.BadgeSet"),
+						      OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(set, obs_module_text("Source.BadgeSet.All"), "all");
+	obs_property_list_add_string(set, obs_module_text("Source.BadgeSet.Roles"), "roles");
+	obs_property_set_long_description(set, obs_module_text("Source.BadgeSet.Help"));
+}
+
 void addBoxStyle(obs_properties_t *props, const std::string &prefix)
 {
 	// Textos "Style.*" para el fondo de los mensajes o del recuadro, "Panel.*" para el general.
@@ -408,6 +423,13 @@ obs_properties_t *ov_properties(void *)
 	addPlatforms(advanced);
 	obs_properties_add_bool(advanced, "icons", obs_module_text("Source.Icons"));
 	obs_properties_add_bool(advanced, "badges", obs_module_text("Source.Badges"));
+	addBadgeOptions(advanced);
+	obs_property_t *replies = obs_properties_add_bool(advanced, "replies", obs_module_text("Source.Replies"));
+	obs_property_set_long_description(replies, obs_module_text("Source.Replies.Help"));
+	obs_property_t *firstMsg = obs_properties_add_bool(advanced, "first_msg", obs_module_text("Source.FirstMsg"));
+	obs_property_set_long_description(firstMsg, obs_module_text("Source.FirstMsg.Help"));
+	obs_property_t *extras = obs_properties_add_bool(advanced, "chat_extras", obs_module_text("Source.ChatExtras"));
+	obs_property_set_long_description(extras, obs_module_text("Source.ChatExtras.Help"));
 	obs_property_t *paidColors =
 		obs_properties_add_bool(advanced, "paid_colors", obs_module_text("Source.PaidColors"));
 	obs_property_set_long_description(paidColors, obs_module_text("Source.PaidColors.Help"));
@@ -529,6 +551,7 @@ obs_properties_t *fe_properties(void *)
 	obs_properties_t *advanced = addGroup(props, "group_advanced", "Group.Advanced");
 	obs_properties_add_bool(advanced, "icons", obs_module_text("Source.Icons"));
 	obs_properties_add_bool(advanced, "badges", obs_module_text("Source.Badges"));
+	addBadgeOptions(advanced);
 	obs_property_t *anim = obs_properties_add_list(advanced, "animation", obs_module_text("Featured.Animation"),
 						       OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
 	for (const char *id : {"slide", "fade", "zoom", "none"})

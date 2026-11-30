@@ -6,6 +6,7 @@
 #include "support-dialog.hpp"
 #include "ui-common.hpp"
 #include "../i18n.hpp"
+#include "../platforms-registry.hpp"
 #include "../chat-manager.hpp"
 #include "../config-store.hpp"
 #include "../chat/message.hpp"
@@ -163,6 +164,15 @@ ChatDock::ChatDock(QWidget *parent) : QWidget(parent)
 	errors_->hide();
 	root->addWidget(errors_);
 
+	chatEvents_ = new QLabel(this);
+	chatEvents_->setObjectName("multichatEvents");
+	chatEvents_->setWordWrap(true);
+	chatEvents_->setTextFormat(Qt::RichText);
+	chatEvents_->setAttribute(Qt::WA_StyledBackground);
+	chatEvents_->setStyleSheet("#multichatEvents { background-color: palette(alternate-base); border-radius: 4px; padding: 4px 6px; }");
+	chatEvents_->hide();
+	root->addWidget(chatEvents_);
+
 	// "Chat cleared · Undo" for a few seconds instead of asking before clearing.
 	undoBar_ = new QWidget(this);
 	undoBar_->setObjectName("multichatUndo");
@@ -253,6 +263,7 @@ ChatDock::ChatDock(QWidget *parent) : QWidget(parent)
 	connect(view_, &ChatView::menuRequested, this, &ChatDock::showMenu);
 	connect(&manager, &ChatManager::deleted, view_, &ChatView::removeMessages);
 	connect(&manager, &ChatManager::stateChanged, this, &ChatDock::updateState);
+	connect(&manager, &ChatManager::chatEvent, this, &ChatDock::updateChatEvents);
 	updateState(manager.state());
 
 	// Clic en un mensaje: lo destaca (reemplaza al anterior); clic en el destacado: lo quita.
@@ -567,6 +578,7 @@ void ChatDock::updateState(const QJsonObject &state)
 				else
 					hidden_.insert(key);
 				view_->setHiddenSources(hidden_);
+				updateChatEvents();
 				QJsonObject prefs = ui::loadDockPrefs();
 				QJsonArray list;
 				for (const QString &h : hidden_)
@@ -638,4 +650,58 @@ void ChatDock::updateState(const QJsonObject &state)
 
 	empty_->setVisible(sources.isEmpty());
 	view_->setVisible(!sources.isEmpty());
+}
+
+void ChatDock::updateChatEvents()
+{
+	QStringList lines;
+	for (const QJsonValue v : ChatManager::instance().chatEvents()) {
+		const QJsonObject e = v.toObject();
+		if (hidden_.contains(e.value("source").toString()))
+			continue;
+		const platforms::Platform *known = platforms::find(e.value("platform").toString());
+		const QString platform = QString::fromUtf8(known ? known->name : "?").toHtmlEscaped();
+		const QString type = e.value("type").toString();
+		if (type == "poll") {
+			QStringList options;
+			for (const QJsonValue o : e.value("options").toArray())
+				options << QStringLiteral("%1 <b>%2%</b>")
+						   .arg(o.toObject().value("text").toString().toHtmlEscaped())
+						   .arg(qRound(o.toObject().value("percent").toDouble()));
+			const QString kind = i18n::tr(e.value("kind").toString() == "prediction" ? "Overlay.Prediction" : "Overlay.Poll");
+			lines << QStringLiteral("&#128202; <b>%1</b> (%2)%3: %4<br>&nbsp;&nbsp;%5")
+					 .arg(kind.toHtmlEscaped(), platform,
+					      e.value("closed").toBool() ? QStringLiteral(" · ") + i18n::tr("Overlay.Closed").toHtmlEscaped()
+									 : QString(),
+					      e.value("title").toString().toHtmlEscaped(), options.join(QStringLiteral(" · ")));
+		} else if (type == "pinned") {
+			const QJsonObject m = e.value("message").toObject();
+			QString text;
+			for (const QJsonValue p : m.value("parts").toArray())
+				text += p.toObject().value(p.toObject().contains("text") ? "text" : "name").toString();
+			if (text.size() > 140)
+				text = text.left(139) + QChar(0x2026);
+			lines << QStringLiteral("&#128204; <b>%1</b> (%2) %3: %4")
+					 .arg(i18n::tr("Overlay.Pinned").toHtmlEscaped(), platform,
+					      m.value("author").toString().toHtmlEscaped(), text.toHtmlEscaped());
+		} else if (type == "roomstate") {
+			QStringList modes;
+			for (const QJsonValue m : e.value("modes").toArray()) {
+				const QString mode = m.toString();
+				const QString value = mode.section(':', 1);
+				if (mode == "subs")
+					modes << i18n::tr("Dock.Mode.Subs");
+				else if (mode == "emotes")
+					modes << i18n::tr("Dock.Mode.Emotes");
+				else if (mode.startsWith("followers"))
+					modes << (value == "0" ? i18n::tr("Dock.Mode.Followers") : i18n::tr("Dock.Mode.FollowersMin").arg(value));
+				else if (mode.startsWith("slow"))
+					modes << i18n::tr("Dock.Mode.Slow").arg(value);
+			}
+			if (!modes.isEmpty())
+				lines << QStringLiteral("&#128274; <b>%1</b>: %2").arg(platform, modes.join(QStringLiteral(" · ")).toHtmlEscaped());
+		}
+	}
+	chatEvents_->setText(lines.join(QStringLiteral("<br>")));
+	chatEvents_->setVisible(!lines.isEmpty());
 }

@@ -168,6 +168,10 @@ void connectManager()
 	});
 	// The deletion event already has type "delete", source and the ids to remove.
 	QObject::connect(&manager, &ChatManager::deleted, &manager, [](const QJsonObject &d) { sendAll(d); });
+	// Polls, pinned messages and chat modes: each change right away, and all of them with the
+	// heartbeat below, for pages that reload.
+	QObject::connect(&manager, &ChatManager::chatEvent, &manager,
+			 [](const QJsonObject &e) { sendAll(QJsonObject{{"type", "event"}, {"event", e}}); });
 	auto pushViewers = [] {
 		const QJsonArray list = ChatManager::instance().state().value("sources").toArray();
 		{
@@ -202,6 +206,7 @@ void connectManager()
 			if (s->kind == Kind::Featured)
 				sendFeatured(s);
 		});
+		sendAll(QJsonObject{{"type", "events"}, {"events", ChatManager::instance().chatEvents()}});
 	});
 	QObject::connect(heartbeat, &QTimer::timeout, &manager, pushViewers);
 	// La cinta horizontal sigue al lienzo si cambia su resolución.
