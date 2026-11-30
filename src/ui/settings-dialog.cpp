@@ -133,6 +133,12 @@ public:
 		demo_ = new QCheckBox(i18n::tr("Settings.Demo"), modeBox);
 		modeLayout->addWidget(demo_);
 		chatsPageLayout->addWidget(modeBox);
+
+		auto *emotes = new QCheckBox(i18n::tr("Settings.ThirdPartyEmotes"), chatsPage);
+		emotes->setToolTip(i18n::tr("Settings.ThirdPartyEmotes.Help"));
+		emotes->setChecked(ChatManager::instance().thirdPartyEmotes());
+		connect(emotes, &QCheckBox::toggled, this, [](bool on) { ChatManager::instance().setThirdPartyEmotes(on); });
+		chatsPageLayout->addWidget(emotes);
 		chatsPageLayout->addStretch(1);
 
 		// Shortcuts that used to be Tools menu entries or a text telling where to click.

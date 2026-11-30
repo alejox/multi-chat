@@ -1,4 +1,5 @@
 #include "chat-manager.hpp"
+#include "chat/emotes.hpp"
 #include "platforms-registry.hpp"
 
 #include <QDateTime>
@@ -72,6 +73,7 @@ void ChatManager::load()
 	filters_ = chat::FilterRules::fromJson(cfg.value("filters").toObject());
 	demo_ = chat::testMessagesEnabled(cfg);
 	voice_ = tts::VoiceSettings::fromJson(cfg.value("voice").toObject());
+	chat::emotes::setEnabled(cfg.value("thirdPartyEmotes").toBool(true));
 	const QJsonObject yt = cfg.value("youtubeApi").toObject();
 	chat::youtube::api::setCredentials({yt.value("clientId").toString(), yt.value("clientSecret").toString(),
 					    yt.value("refreshToken").toString()});
@@ -155,6 +157,20 @@ void ChatManager::setTestMessages(bool on)
 	configure(chats_, mode_);
 	save();
 	emit testMessagesChanged(on);
+}
+
+void ChatManager::setThirdPartyEmotes(bool on)
+{
+	if (on == thirdPartyEmotes())
+		return;
+	config_.insert("thirdPartyEmotes", on);
+	chat::emotes::setEnabled(on);
+	save();
+	// Los emotes se piden al conectar: se reconectan los chats que los usan.
+	for (auto &s : sources_)
+		if (s->connector && (s->info.platform == "twitch" || s->info.platform == "kick"))
+			disconnectSource(*s);
+	tick();
 }
 
 void ChatManager::adoptLegacyPreview(bool legacyPreview)

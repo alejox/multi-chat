@@ -43,6 +43,7 @@ A native OBS Studio 33+ plugin: no Python, no accounts, no API keys, no browser 
 | ⭐ **Featured message** | Click a message in the dock and it shows large on screen with the **"Multichat (featured)"** source: platform logo, name in its color, badges, emotes and donation amount. It animates in and out and hides by itself after a while. Click it again or press Esc to remove it, also with hotkeys. |
 | 🔊 **Voice** | Reads the chat aloud in every scene, with a checkbox in the **Voice** tab of **Tools → Multichat…**. It shows in the Audio Mixer as "Multichat (voice)", reaches the stream and you hear it too. It can also play a sound per message (or sound and reading) so you notice without looking at the screen. |
 | 🌐 **English and Spanish** | Everything follows the OBS language: menus, connection errors, on-screen sample messages and the notices Multichat builds (TikTok gifts; Starvios raids, redemptions, subscriptions and gifts). Twitch and YouTube notices arrive already written by the platform. |
+| 😀 **7TV, BetterTTV and FrankerFaceZ emotes** | Those extensions' emotes show as pictures on Twitch (and 7TV's on Kick), both the global ones and each channel's. It can be turned off in **Tools → Multichat…**. |
 | 🛡️ **Moderation** | If a moderator deletes a message, or bans or times out someone, their messages disappear from the dock, the on-screen chat and the featured message. See [Moderation and filters](#-moderation-and-filters). |
 | 🚫 **Filters** | Hide bots (Nightbot, StreamElements, Streamlabs… are included), commands starting with `!` and blocked words, from the **Filters** tab of **Tools → Multichat…**. |
 | 🪟 **Floating window** | The chat (or any Multichat source) in a separate transparent window, always on top, to see it while you play on a single monitor. See [Floating window](#-floating-window-single-monitor). |
@@ -351,6 +352,7 @@ Run the `xattr -cr …` command from the install steps. The plugin isn't signed 
 - No accounts, no logins, no telemetry. Everything runs inside OBS on your computer; there's no server of ours.
 - To read the chats and viewer counts, the plugin talks directly and anonymously to each platform you add: Twitch (IRC and its public GraphQL), YouTube, Kick, TikTok and Starvios (its public Supabase endpoint). Emotes and profile pictures are loaded from the platforms' own image servers.
 - **TikTok only:** the room ID of the TikTok channel you add is sent to [Euler Stream](https://www.eulerstream.com) to sign the connection.
+- **Third-party emotes:** when a Twitch or Kick chat connects, the plugin asks 7TV, BetterTTV and FrankerFaceZ for the channel's emote list (they receive the channel's public ID). It can be turned off in **Tools → Multichat…**.
 - **Updates:** the plugin asks the GitHub API for this repository's latest release when OBS opens and, only if you accept, downloads it from GitHub.
 - The channels you add and your settings are saved in the OBS configuration folder on your computer.
 

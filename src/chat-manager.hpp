@@ -79,6 +79,10 @@ public:
 	// Test messages: the test chat in the dock and the sample messages of the on-screen sources.
 	// One switch for everything, saved in config.json as "testMessages".
 	bool testMessages() const { return demo_; }
+	// 7TV, BetterTTV and FrankerFaceZ emotes, saved in config.json as "thirdPartyEmotes" (on by
+	// default). Changing it reconnects the chats that use them.
+	bool thirdPartyEmotes() const { return config_.value("thirdPartyEmotes").toBool(true); }
+	void setThirdPartyEmotes(bool on);
 	void setTestMessages(bool on);
 	// Scenes from older versions had a per-source "preview": the first one turned on by hand
 	// turns the switch on, once (see chat::adoptLegacyPreview). Callable from any thread.

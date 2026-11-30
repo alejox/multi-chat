@@ -2,6 +2,7 @@
 
 #include "../src/chat/message.hpp"
 #include "../src/chat/platforms.hpp"
+#include "../src/chat/emotes.hpp"
 #include "../src/chat/updates.hpp"
 #include "../src/chat/youtube-api.hpp"
 
@@ -1663,6 +1664,46 @@ private slots:
 		QVERIFY(prediction["closed"].toBool());
 		QVERIFY(starvios::interactiveEvent(QJsonObject{{"poll", QJsonValue::Null}, {"prediction", QJsonValue::Null}}, now)["remove"]
 				.toBool());
+	}
+
+	void thirdPartyEmotes()
+	{
+		const emotes::Map seven = emotes::parse7tv(QJsonObject{{"emote_set", QJsonObject{{"emotes", QJsonArray{
+			QJsonObject{{"id", "01FCY771D800007PQ2DF3GDTN6"}, {"name", "KEKW"}},
+			QJsonObject{{"id", "../x"}, {"name", "Malo"}},
+			QJsonObject{{"id", "01FCY771D800007PQ2DF3GDTN7"}, {"name", "con espacio"}}}}}}});
+		QCOMPARE(seven.size(), qsizetype(1));
+		QCOMPARE(seven.value("KEKW"), QString("https://cdn.7tv.app/emote/01FCY771D800007PQ2DF3GDTN6/2x.webp"));
+
+		const QJsonArray list{QJsonObject{{"id", "54fa8f1401e468494b85b537"}, {"code", ":tf:"}},
+				      QJsonObject{{"id", "no-hex"}, {"code", "Malo"}}};
+		QCOMPARE(emotes::parseBttv(list).value(":tf:"), QString("https://cdn.betterttv.net/emote/54fa8f1401e468494b85b537/2x"));
+		QCOMPARE(emotes::parseBttv(list).size(), qsizetype(1));
+		QCOMPARE(emotes::parseBttv(QJsonObject{{"channelEmotes", list}, {"sharedEmotes", QJsonArray{}}}).size(), qsizetype(1));
+
+		const QJsonObject emote{{"name", "ZrehplaR"}, {"urls", QJsonObject{{"1", "https://cdn.frankerfacez.com/emote/9/1"},
+										 {"2", "https://cdn.frankerfacez.com/emote/9/2"}}}};
+		const QJsonObject other{{"name", "Fuera"}, {"urls", QJsonObject{{"1", "https://evil.example/1"}}}};
+		const QJsonObject ffz{{"default_sets", QJsonArray{3}},
+				      {"sets", QJsonObject{{"3", QJsonObject{{"emoticons", QJsonArray{emote, other}}}},
+							   {"99", QJsonObject{{"emoticons", QJsonArray{QJsonObject{
+										   {"name", "Oculto"},
+										   {"urls", QJsonObject{{"1", "https://cdn.frankerfacez.com/emote/1/1"}}}}}}}}}}};
+		const emotes::Map franker = emotes::parseFfz(ffz);
+		QCOMPARE(franker.size(), qsizetype(1)); // solo los conjuntos por defecto y solo su CDN
+		QCOMPARE(franker.value("ZrehplaR"), QString("https://cdn.frankerfacez.com/emote/9/2"));
+
+		// Palabras enteras y con mayúsculas exactas; los emotes de la plataforma no se tocan.
+		const QJsonArray parts{textPart("jaja KEKW  kekw KEKW! "), emotePart("https://x/e", "Kappa"), textPart("KEKW")};
+		const QJsonArray out = emotes::apply(parts, seven);
+		QCOMPARE(out.size(), qsizetype(5));
+		QCOMPARE(out[0].toObject()["text"].toString(), QString("jaja "));
+		QCOMPARE(out[1].toObject()["type"].toString(), QString("emote"));
+		QCOMPARE(out[1].toObject()["name"].toString(), QString("KEKW"));
+		QCOMPARE(out[2].toObject()["text"].toString(), QString("  kekw KEKW! "));
+		QCOMPARE(out[3].toObject()["name"].toString(), QString("Kappa"));
+		QCOMPARE(out[4].toObject()["url"].toString(), seven.value("KEKW"));
+		QCOMPARE(emotes::apply(parts, {}), parts);
 	}
 
 	void twitchUnicodeAndAction()

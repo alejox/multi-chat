@@ -61,6 +61,8 @@ target_sources(
     src/updater.hpp
     src/updater/install.hpp
     src/chat/connector.cpp
+    src/chat/emotes.cpp
+    src/chat/emotes.hpp
     src/chat/connector.hpp
     src/chat/message.cpp
     src/chat/message.hpp

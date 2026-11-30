@@ -2,6 +2,7 @@
 
 #include "platforms.hpp"
 #include "message.hpp"
+#include "emotes.hpp"
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -118,12 +119,24 @@ BadgeSet globalBadges()
 	return globalBadgesCache;
 }
 
-BadgeSet channelBadges(const QString &login)
+// Las insignias propias del canal y, de paso, su id de usuario (para los emotes de 7TV, BTTV y FFZ).
+BadgeSet channelBadges(const QString &login, QString &userId)
 {
-	return parseBadgeSet(gqlBadges(
-		QStringLiteral("query{user(login:\"%1\"){broadcastBadges{setID version title imageURL(size:QUADRUPLE)}}}")
-			.arg(login),
-		{"user", "broadcastBadges"}));
+	const net::Response res = net::postJson(
+		"https://gql.twitch.tv/gql",
+		QJsonDocument(QJsonObject{{"query",
+					   QStringLiteral("query{user(login:\"%1\"){id broadcastBadges{setID version title "
+							  "imageURL(size:QUADRUPLE)}}}")
+						   .arg(login)}})
+			.toJson(QJsonDocument::Compact)
+			.toStdString(),
+		{{"Client-Id", kGqlClientId}}, 10000);
+	if (!res.ok())
+		return {};
+	const QJsonObject user =
+		QJsonDocument::fromJson(QByteArray::fromStdString(res.body)).object().value("data").toObject().value("user").toObject();
+	userId = user.value("id").toString();
+	return parseBadgeSet(user.value("broadcastBadges").toArray());
 }
 
 // Quita los primeros `count` caracteres de texto (no toca emotes; para si llega a uno).
@@ -434,7 +447,16 @@ protected:
 		ws->send("JOIN #" + chan.toStdString());
 		// Las imágenes de las insignias: las de Twitch y las propias del canal (suscripción, bits).
 		const BadgeSet global = globalBadges();
-		const BadgeSet own = channelBadges(chan);
+		QString userId;
+		const BadgeSet own = channelBadges(chan, userId);
+		// Emotes de 7TV, BetterTTV y FrankerFaceZ: los globales y los del canal (mandan los del canal).
+		emotes::Map extra;
+		if (emotes::enabled()) {
+			extra = emotes::global();
+			const emotes::Map mine = emotes::twitchChannel(userId);
+			for (auto it = mine.constBegin(); it != mine.constEnd(); ++it)
+				extra.insert(it.key(), it.value());
+		}
 
 		std::string data;
 		while (!stopped()) {
@@ -467,8 +489,11 @@ protected:
 						post_(d);
 				} else {
 					QJsonObject m = toMessage(msg, chan, &own, &global);
-					if (!m.isEmpty())
+					if (!m.isEmpty()) {
+						if (!extra.isEmpty() && emotes::enabled())
+							m.insert("parts", emotes::apply(m.value("parts").toArray(), extra));
 						post_(m);
+					}
 				}
 			}
 		}

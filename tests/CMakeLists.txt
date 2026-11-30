@@ -21,6 +21,7 @@ add_executable(
   ${src}/chat/twitch.cpp
   ${src}/chat/kick.cpp
   ${src}/chat/youtube.cpp
+  ${src}/chat/emotes.cpp
   ${src}/chat/youtube-api.cpp
   ${src}/chat/tiktok.cpp
   ${src}/chat/starvios.cpp
@@ -57,6 +58,7 @@ add_executable(
   ${src}/chat/twitch.cpp
   ${src}/chat/kick.cpp
   ${src}/chat/youtube.cpp
+  ${src}/chat/emotes.cpp
   ${src}/chat/youtube-api.cpp
   ${src}/chat/tiktok.cpp
   ${src}/chat/starvios.cpp

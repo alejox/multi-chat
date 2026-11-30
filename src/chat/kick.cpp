@@ -2,6 +2,7 @@
 
 #include "platforms.hpp"
 #include "message.hpp"
+#include "emotes.hpp"
 
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -341,6 +342,17 @@ protected:
 			if (id.isDouble())
 				channelId_ = QString::number(id.toInteger());
 			subscriberBadges_ = parseSubscriberBadges(info.value("subscriber_badges").toArray());
+			const QJsonValue user = info.value("user_id");
+			if (user.isDouble())
+				userId_ = QString::number(user.toInteger());
+		}
+		// Emotes de 7TV (en Kick no hay BTTV ni FFZ): los globales y los del canal.
+		emotes::Map extra;
+		if (emotes::enabled()) {
+			extra = emotes::global7tv();
+			const emotes::Map mine = emotes::kickChannel(userId_);
+			for (auto it = mine.constBegin(); it != mine.constEnd(); ++it)
+				extra.insert(it.key(), it.value());
 		}
 
 		if (url_.isEmpty())
@@ -381,7 +393,10 @@ protected:
 				throw ChatError(Text{"Error.Pusher", {QString::number(err.value("code").toInt()),
 								      err.value("message").toString()}});
 			} else if (name == "App\\Events\\ChatMessageEvent") {
-				post_(toMessage(eventData(evt), source_.channel, subscriberBadges_));
+				QJsonObject m = toMessage(eventData(evt), source_.channel, subscriberBadges_);
+				if (!extra.isEmpty() && emotes::enabled())
+					m.insert("parts", emotes::apply(m.value("parts").toArray(), extra));
+				post_(m);
 			} else if (name == "App\\Events\\PinnedMessageCreatedEvent") {
 				const QJsonObject pinned =
 					toMessage(eventData(evt).value("message").toObject(), source_.channel, subscriberBadges_);
@@ -406,6 +421,7 @@ protected:
 private:
 	QString chatroom_; // se conserva entre reconexiones
 	QString channelId_;
+	QString userId_;
 	SubscriberBadges subscriberBadges_;
 	QString url_;      // ídem, salvo si Pusher la rechaza
 };
