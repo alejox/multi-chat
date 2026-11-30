@@ -421,11 +421,9 @@ Why native networking and not QtNetwork? OBS 33 doesn't ship Qt's TLS plugins, s
 
 ## 🔏 Code signing
 
-Windows warns about, and Smart App Control may block, programs that are not digitally signed. AC Multichat has applied to [SignPath Foundation](https://signpath.org), which signs open source projects for free, so that the Windows builds are signed. Until that is approved, the Windows files are **not signed yet**: if Smart App Control blocks the plugin, see the [FAQ](#-faq).
+Windows warns about, and Smart App Control may block, programs that are not digitally signed. The Windows files are **not signed yet**: we are working on getting a code signing certificate. If Smart App Control blocks the plugin meanwhile, see the [FAQ](#-faq).
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-The signing rules (who can sign, what gets signed and what the plugin sends over the network) are in [CODE_SIGNING.md](CODE_SIGNING.md).
+What gets signed, who can sign and what the plugin sends over the network are in [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## ☕ Support
 

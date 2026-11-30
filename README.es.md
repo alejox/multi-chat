@@ -405,11 +405,9 @@ tests/                     pruebas sin OBS: parsers (test-chat), voz (test-tts),
 
 ## 🔏 Firma de código
 
-Windows avisa, y Smart App Control puede bloquear, los programas que no tienen firma digital. AC Multichat solicitó a [SignPath Foundation](https://signpath.org), que firma gratis proyectos de código abierto, la firma de las versiones de Windows. Mientras eso se aprueba, los archivos de Windows **aún no van firmados**: si Smart App Control bloquea el plugin, mira las [preguntas frecuentes](#-preguntas-frecuentes).
+Windows avisa, y Smart App Control puede bloquear, los programas que no tienen firma digital. Los archivos de Windows **aún no van firmados**: estamos gestionando un certificado de firma de código. Si mientras tanto Smart App Control bloquea el plugin, mira las [preguntas frecuentes](#-preguntas-frecuentes).
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-Las reglas de la firma (quién puede firmar, qué se firma y qué envía el plugin por la red) están en [CODE_SIGNING.md](CODE_SIGNING.md).
+Qué se firma, quién puede firmar y qué envía el plugin por la red está en [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## ☕ Apoyar
 
