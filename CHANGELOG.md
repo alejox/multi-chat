@@ -3,7 +3,7 @@
 Each `## <version>` section becomes the description of that release, and the plugin's updater shows
 its items before installing (the Spanish ones when OBS is in Spanish, the English ones otherwise).
 
-## 2.5.0
+## 2.6.0
 
 ### Español
 
@@ -12,6 +12,26 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 ### English
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
+
+## 2.5.0
+
+### Español
+
+- **Nuevo:** emotes de 7TV, BetterTTV y FrankerFaceZ como imagen en Twitch (y los de 7TV en Kick).
+- **Nuevo:** insignias reales de cada plataforma (suscripción con sus meses, moderador, VIP, eventos, nivel de Kick…), ahora en el grupo «Logos e insignias» de la fuente.
+- **Nuevo:** se ve a quién responde cada mensaje (Twitch, Kick y Starvios) y se resalta el primer mensaje de cada persona en Twitch.
+- **Nuevo:** encuestas, predicciones y mensaje fijado arriba del chat (YouTube, Kick y Starvios).
+- **Nuevo en Kick:** canjes de recompensas, Kicks, suscripciones, regalos y hosts.
+- Todo se puede apagar en las propiedades de la fuente o en Herramientas → Multichat.
+
+### English
+
+- **New:** 7TV, BetterTTV and FrankerFaceZ emotes as pictures on Twitch (and 7TV's on Kick).
+- **New:** each platform's real badges (subscription with its months, moderator, VIP, events, Kick level…), now in the source's "Logos and badges" group.
+- **New:** shows who each message replies to (Twitch, Kick and Starvios) and highlights each person's first message on Twitch.
+- **New:** polls, predictions and the pinned message above the chat (YouTube, Kick and Starvios).
+- **New on Kick:** reward redemptions, Kicks, subscriptions, gifts and hosts.
+- Everything can be turned off in the source's properties or in Tools → Multichat.
 
 ## 2.4.4
 
