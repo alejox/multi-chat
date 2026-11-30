@@ -178,6 +178,13 @@ bool box_changed(obs_properties_t *props, obs_property_t *, obs_data_t *settings
 	showTextStyle(props, settings);
 	showAdvancedGroups(props, settings);
 	showBadgeOptions(props, settings);
+	// Espectadores en "solo el total": no hay números por canal ni nombres que elegir.
+	if (obs_property_t *names = obs_properties_get(props, "names")) {
+		const bool onlyTotal = strcmp(obs_data_get_string(settings, "layout"), "total") == 0;
+		obs_property_set_visible(names, !onlyTotal);
+		if (obs_property_t *total = obs_properties_get(props, "total"))
+			obs_property_set_visible(total, !onlyTotal);
+	}
 	floating::showProperties(props, settings);
 	return true;
 }
@@ -500,6 +507,8 @@ obs_properties_t *vw_properties(void *)
 							 OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
 	obs_property_list_add_string(layout, obs_module_text("Viewers.Layout.Row"), "row");
 	obs_property_list_add_string(layout, obs_module_text("Viewers.Layout.Column"), "column");
+	obs_property_list_add_string(layout, obs_module_text("Viewers.Layout.Total"), "total");
+	obs_property_set_long_description(layout, obs_module_text("Viewers.Layout.Help"));
 	obs_properties_add_bool(design, "total", obs_module_text("Viewers.Total"));
 	obs_properties_add_bool(design, "names", obs_module_text("Viewers.Names"));
 
