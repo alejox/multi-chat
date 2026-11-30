@@ -25,6 +25,15 @@ void addBadgeOptions(obs_properties_t *group)
 	obs_property_set_long_description(set, obs_module_text("Source.BadgeSet.Help"));
 }
 
+// Los tipos de insignia solo se ven con las insignias activadas.
+void showBadgeOptions(obs_properties_t *props, obs_data_t *settings)
+{
+	const bool on = obs_data_get_bool(settings, "badges");
+	for (const char *key : {"badge_style", "badge_set"})
+		if (obs_property_t *p = obs_properties_get(props, key))
+			obs_property_set_visible(p, on);
+}
+
 void addBoxStyle(obs_properties_t *props, const std::string &prefix)
 {
 	// Textos "Style.*" para el fondo de los mensajes o del recuadro, "Panel.*" para el general.
@@ -168,6 +177,7 @@ bool box_changed(obs_properties_t *props, obs_property_t *, obs_data_t *settings
 	obs_property_set_visible(obs_properties_get(props, "style"), obs_data_get_bool(settings, "background"));
 	showTextStyle(props, settings);
 	showAdvancedGroups(props, settings);
+	showBadgeOptions(props, settings);
 	floating::showProperties(props, settings);
 	return true;
 }
@@ -210,6 +220,7 @@ bool ov_layout_changed(obs_properties_t *props, obs_property_t *, obs_data_t *se
 		obs_property_set_visible(obs_properties_get(props, key), obs_data_get_bool(settings, "background"));
 	showTextStyle(props, settings);
 	showAdvancedGroups(props, settings);
+	showBadgeOptions(props, settings);
 	floating::showProperties(props, settings);
 	return true;
 }
@@ -335,6 +346,15 @@ obs_properties_t *addGroup(obs_properties_t *props, const char *name, const char
 	return group;
 }
 
+// "Logos e insignias", a la vista (no dentro de "Más opciones"): es de lo que más se busca.
+void addBadgeGroup(obs_properties_t *props)
+{
+	obs_properties_t *group = addGroup(props, "group_badges", "Group.Badges");
+	obs_properties_add_bool(group, "icons", obs_module_text("Source.Icons"));
+	obs_properties_add_bool(group, "badges", obs_module_text("Source.Badges"));
+	addBadgeOptions(group);
+}
+
 // The switch that reveals the "More options" group; it sits right before that group.
 void addAdvancedSwitch(obs_properties_t *props)
 {
@@ -375,6 +395,7 @@ obs_properties_t *ov_properties(void *)
 		obs_properties_add_int_slider(textGroup, "font_size", obs_module_text("Source.FontSize"), 10, 72, 1);
 	obs_property_int_set_suffix(size, " px");
 	addTextStyle(textGroup, Kind::Chat);
+	addBadgeGroup(props);
 
 	obs_properties_t *design = addGroup(props, "group_layout", "Group.Layout");
 	obs_property_t *layout = obs_properties_add_list(design, "layout", obs_module_text("Source.Layout"),
@@ -421,9 +442,6 @@ obs_properties_t *ov_properties(void *)
 	addAdvancedSwitch(props);
 	obs_properties_t *advanced = addGroup(props, "group_advanced", "Group.Advanced");
 	addPlatforms(advanced);
-	obs_properties_add_bool(advanced, "icons", obs_module_text("Source.Icons"));
-	obs_properties_add_bool(advanced, "badges", obs_module_text("Source.Badges"));
-	addBadgeOptions(advanced);
 	obs_property_t *replies = obs_properties_add_bool(advanced, "replies", obs_module_text("Source.Replies"));
 	obs_property_set_long_description(replies, obs_module_text("Source.Replies.Help"));
 	obs_property_t *firstMsg = obs_properties_add_bool(advanced, "first_msg", obs_module_text("Source.FirstMsg"));
@@ -532,6 +550,7 @@ obs_properties_t *fe_properties(void *)
 {
 	obs_properties_t *props = obs_properties_create();
 	addStyleGroup(props, Kind::Featured, 120);
+	addBadgeGroup(props);
 
 	obs_properties_t *design = addGroup(props, "group_layout", "Group.Layout");
 	obs_property_t *valign = obs_properties_add_list(design, "valign", obs_module_text("Featured.VAlign"),
@@ -549,9 +568,6 @@ obs_properties_t *fe_properties(void *)
 	floating::addProperties(props);
 	addAdvancedSwitch(props);
 	obs_properties_t *advanced = addGroup(props, "group_advanced", "Group.Advanced");
-	obs_properties_add_bool(advanced, "icons", obs_module_text("Source.Icons"));
-	obs_properties_add_bool(advanced, "badges", obs_module_text("Source.Badges"));
-	addBadgeOptions(advanced);
 	obs_property_t *anim = obs_properties_add_list(advanced, "animation", obs_module_text("Featured.Animation"),
 						       OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
 	for (const char *id : {"slide", "fade", "zoom", "none"})
