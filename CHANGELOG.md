@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.1
+
+### Español
+
+- **Nuevo:** la fuente de espectadores tiene la disposición «Solo el total»: muestra los iconos de las plataformas en directo y un único número con la suma de todos los espectadores.
+
+### English
+
+- **New:** the viewers source has the "Only the total" layout: it shows the icons of the live platforms and a single number with the sum of all viewers.
+
 ## 2.5.0
 
 ### Español
