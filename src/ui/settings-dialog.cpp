@@ -476,6 +476,9 @@ private:
 		readAuthor_ = new QCheckBox(i18n::tr("Voice.ReadAuthor"), page);
 		layout->addWidget(readAuthor_);
 		readWidgets_ = {voice_, rateRow, maxLength_, readAuthor_};
+		featuredOnly_ = new QCheckBox(i18n::tr("Voice.FeaturedOnly"), page);
+		featuredOnly_->setToolTip(i18n::tr("Voice.FeaturedOnly.Help"));
+		layout->addWidget(featuredOnly_);
 		for (QWidget *w : {static_cast<QWidget *>(soundRow), static_cast<QWidget *>(soundCooldown_),
 				   static_cast<QWidget *>(voice_), rateRow, static_cast<QWidget *>(maxLength_)})
 			if (QWidget *label = form->labelForField(w)) {
@@ -526,6 +529,7 @@ private:
 		});
 		connect(maxLength_, &QSpinBox::valueChanged, this, changed);
 		connect(readAuthor_, &QCheckBox::toggled, this, changed);
+		connect(featuredOnly_, &QCheckBox::toggled, this, changed);
 		for (QCheckBox *box : std::as_const(readPlatforms_))
 			connect(box, &QCheckBox::toggled, this, changed);
 		connect(browse, &QPushButton::clicked, this, [this] {
@@ -548,7 +552,8 @@ private:
 	{
 		const tts::VoiceSettings v = ChatManager::instance().voiceSettings();
 		QList<QObject *> widgets = {voiceEnabled_, voiceMode_, soundFile_, soundCooldown_,
-					    voice_,        rate_,      maxLength_, readAuthor_};
+					    voice_,        rate_,      maxLength_, readAuthor_,
+					    featuredOnly_};
 		for (QCheckBox *box : std::as_const(readPlatforms_))
 			widgets << box;
 		std::vector<std::unique_ptr<QSignalBlocker>> blockers;
@@ -568,6 +573,7 @@ private:
 		rateValue_->setText(QStringLiteral("%1 %").arg(v.ratePercent));
 		maxLength_->setValue(v.maxLength);
 		readAuthor_->setChecked(v.readAuthor);
+		featuredOnly_->setChecked(v.featuredOnly);
 		for (auto it = readPlatforms_.cbegin(); it != readPlatforms_.cend(); ++it)
 			it.value()->setChecked(v.readsPlatform(it.key()));
 		updateVoiceVisibility();
@@ -592,6 +598,7 @@ private:
 		v.voice = voice_->currentData().toString();
 		v.ratePercent = rate_->value();
 		v.readAuthor = readAuthor_->isChecked();
+		v.featuredOnly = featuredOnly_->isChecked();
 		for (const platforms::Platform &platform : platforms::kAll) {
 			const QString id = QString::fromUtf8(platform.id);
 			if (QCheckBox *box = readPlatforms_.value(id); box && !box->isChecked())
@@ -919,6 +926,7 @@ private:
 	QSlider *rate_ = nullptr;
 	QLabel *rateValue_ = nullptr;
 	QCheckBox *readAuthor_ = nullptr;
+	QCheckBox *featuredOnly_ = nullptr;
 	QHash<QString, QCheckBox *> readPlatforms_; // by platform id
 	QSpinBox *maxLength_ = nullptr;
 	QLineEdit *ytClientId_ = nullptr;

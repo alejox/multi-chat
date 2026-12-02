@@ -249,6 +249,7 @@ private slots:
 		QCOMPARE(v.voice, QString());
 		QCOMPARE(v.ratePercent, 50);
 		QVERIFY(v.readAuthor);
+		QVERIFY(!v.featuredOnly);
 		QVERIFY(v.readsPlatform("twitch"));
 		QVERIFY(v.readsPlatform("starvios"));
 		QCOMPARE(v.maxLength, 200);
@@ -265,6 +266,7 @@ private slots:
 		v.voice = "com.apple.voice.Monica";
 		v.ratePercent = 70;
 		v.readAuthor = false;
+		v.featuredOnly = true;
 		v.mutedPlatforms = {"kick"};
 		v.maxLength = 300;
 		v.soundFile = "/tmp/ding.wav";
@@ -273,6 +275,10 @@ private slots:
 		QVERIFY(!v.readsPlatform("kick"));
 		QVERIFY(v.readsPlatform("twitch"));
 		QCOMPARE(v.toJson().value("mode").toString(), QString("both"));
+		QVERIFY(v.toJson().value("featuredOnly").toBool());
+		VoiceSettings all = v;
+		all.featuredOnly = false;
+		QVERIFY(all != v);
 
 		const VoiceSettings odd = VoiceSettings::fromJson(
 			QJsonObject{{"mode", "shout"}, {"rate", 500}, {"maxLength", 1}, {"soundCooldown", -5}});

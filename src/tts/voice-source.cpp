@@ -65,6 +65,7 @@ std::set<VoiceSource *> sources; // voice outputs only
 bool shuttingDown = false;
 QMetaObject::Connection messageConnection;
 QMetaObject::Connection deletedConnection;
+QMetaObject::Connection featuredConnection;
 QMetaObject::Connection settingsConnection;
 
 // The plugin's voice output, owned on the Qt main thread (frontend events and settings changes
@@ -170,7 +171,7 @@ QJsonObject messageIdentity(const QJsonObject &message)
 	return identity;
 }
 
-void onMessage(const QJsonObject &message)
+void readAloud(const QJsonObject &message)
 {
 	if (message.value(QStringLiteral("platform")).toString() == QStringLiteral("demo") &&
 	    obs_frontend_streaming_active())
@@ -200,6 +201,20 @@ void onMessage(const QJsonObject &message)
 		else
 			s->engine->enqueue(text, identity, std::move(sound));
 	}
+}
+
+// Cada mensaje nuevo, salvo con "solo leer mensajes del chat destacado": entonces se lee
+// únicamente el que se destaca (clic en el dock), en el momento de destacarlo.
+void onMessage(const QJsonObject &message)
+{
+	if (!ChatManager::instance().voiceSettings().featuredOnly)
+		readAloud(message);
+}
+
+void onFeatured(const QJsonObject &message)
+{
+	if (!message.isEmpty() && ChatManager::instance().voiceSettings().featuredOnly)
+		readAloud(message);
 }
 
 // A message deleted by moderators (or hidden from the dock), or every message of a banned or
@@ -474,6 +489,7 @@ void register_voice_source()
 	// Solo mensajes nuevos: el historial nunca se lee en voz alta.
 	messageConnection = QObject::connect(&manager, &ChatManager::message, &manager, onMessage);
 	deletedConnection = QObject::connect(&manager, &ChatManager::deleted, &manager, onDeleted);
+	featuredConnection = QObject::connect(&manager, &ChatManager::featuredChanged, &manager, onFeatured);
 	settingsConnection = QObject::connect(&manager, &ChatManager::voiceSettingsChanged, &manager, syncOutput);
 
 	obs_source_info info = {};
@@ -551,6 +567,7 @@ void voice_source_shutdown()
 	releaseOutput(false); // normally already done when OBS cleared the scene collection
 	QObject::disconnect(messageConnection);
 	QObject::disconnect(deletedConnection);
+	QObject::disconnect(featuredConnection);
 	QObject::disconnect(settingsConnection);
 	std::vector<std::unique_ptr<tts::VoiceEngine>> stopped;
 	{
