@@ -2416,6 +2416,24 @@ private slots:
 		QCOMPARE(notesHtml("* a\n- b", true), QString("<ul style=\"margin-left:14px; -qt-list-indent:0;\"><li>a</li><li>b</li></ul>"));
 		QVERIFY(notesHtml("**Full Changelog**: https://x/compare/a...b", true).isEmpty());
 		QVERIFY(notesHtml("", false).isEmpty());
+
+		// Sin la API (403 por su límite): la versión sale de adónde redirige /releases/latest.
+		const Release direct = releaseFromTagUrl("https://github.com/alejox/multi-chat/releases/tag/v2.5.4\n",
+							 "alejox/multi-chat", "-macos.zip");
+		QCOMPARE(direct.version, QString("2.5.4"));
+		QCOMPARE(direct.assetName, QString("obs-multichat-2.5.4-macos.zip"));
+		QCOMPARE(direct.url,
+			 QString("https://github.com/alejox/multi-chat/releases/download/v2.5.4/obs-multichat-2.5.4-macos.zip"));
+		QCOMPARE(direct.sumsUrl, QString("https://github.com/alejox/multi-chat/releases/download/v2.5.4/SHA256SUMS"));
+		QVERIFY(direct.sha256.isEmpty()); // se comprueba con SHA256SUMS
+		for (const char *bad : {"https://github.com/alejox/multi-chat/releases", "https://github.com/otro/repo/releases/tag/v9.9.9",
+					"https://github.com/alejox/multi-chat/releases/tag/v2.6.0-beta.1",
+					"https://evil.example/alejox/multi-chat/releases/tag/v9.9.9", ""})
+			QVERIFY2(releaseFromTagUrl(bad, "alejox/multi-chat", "-macos.zip").version.isEmpty(), bad);
+		const QString changelog = "# Changelog\n\n## 2.5.4\n\n### Español\n\n- Uno\n\n### English\n\n- One\n\n## 2.5.3\n\n- Otro\n";
+		QCOMPARE(changelogSection(changelog, "2.5.4"), QString::fromUtf8("### Español\n\n- Uno\n\n### English\n\n- One"));
+		QCOMPARE(notesHtml(changelogSection(changelog, "2.5.4"), true), notesHtml("- Uno", true));
+		QVERIFY(changelogSection(changelog, "9.9.9").isEmpty());
 	}
 
 	void textsFillArgumentsInOnePass()
