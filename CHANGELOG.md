@@ -13,6 +13,18 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.4
+
+### Español
+
+- **Nuevo:** botón «Enviar donación de prueba» en la rueda del dock y en la pestaña Voz. Muestra, y lee si la voz está activada, una donación, suscripción, regalo o raid de ejemplo, uno distinto cada vez.
+- Los mensajes de prueba ahora incluyen también Super Chats con sus colores, Kicks, regalos de suscripciones y raids.
+
+### English
+
+- **New:** "Send a test donation" button in the dock's gear menu and in the Voice tab. It shows, and reads if the voice is on, a sample donation, subscription, gift or raid, a different one each time.
+- Test messages now also include Super Chats with their colors, Kicks, gifted subs and raids.
+
 ## 2.5.3
 
 ### Español
