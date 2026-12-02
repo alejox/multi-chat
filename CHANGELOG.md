@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.5
+
+### Español
+
+- **Error corregido:** «Buscar actualizaciones» fallaba a veces con un error 403 de GitHub. Ahora, si GitHub rechaza la consulta, el plugin averigua la última versión por otra vía.
+
+### English
+
+- **Bug fixed:** "Check for updates" sometimes failed with a 403 error from GitHub. Now, if GitHub rejects the request, the plugin finds the latest version another way.
+
 ## 2.5.4
 
 ### Español
