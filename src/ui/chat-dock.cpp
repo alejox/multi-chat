@@ -361,6 +361,9 @@ void ChatDock::fillGearMenu(QMenu *menu)
 	testMessages->setCheckable(true);
 	testMessages->setChecked(ChatManager::instance().testMessages());
 	connect(testMessages, &QAction::toggled, this, [](bool on) { ChatManager::instance().setTestMessages(on); });
+	QAction *testSupport = menu->addAction(i18n::tr("Dock.Menu.TestSupport"), this,
+					       [] { ChatManager::instance().sendTestSupport(); });
+	testSupport->setToolTip(i18n::tr("Dock.Menu.TestSupport.Help"));
 	QAction *time = menu->addAction(i18n::tr("Dock.Menu.ShowTime"));
 	time->setCheckable(true);
 	time->setChecked(timestamps_);

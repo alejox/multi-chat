@@ -505,6 +505,18 @@ private:
 		auto *skip = new QPushButton(i18n::tr("Voice.Skip"), page);
 		skip->setAutoDefault(false);
 		skipRow->addWidget(skip);
+		auto *testSupport = new QPushButton(i18n::tr("Dock.Menu.TestSupport"), page);
+		testSupport->setAutoDefault(false);
+		testSupport->setToolTip(i18n::tr("Dock.Menu.TestSupport.Help"));
+		connect(testSupport, &QPushButton::clicked, this, [this] {
+			// Lo que se acaba de cambiar en esta pestaña vale ya para la prueba.
+			if (voiceTimer_.isActive()) {
+				voiceTimer_.stop();
+				applyVoice();
+			}
+			ChatManager::instance().sendTestSupport();
+		});
+		skipRow->addWidget(testSupport);
 		skipRow->addStretch(1);
 		layout->addLayout(skipRow);
 		readWidgets_ << skip;

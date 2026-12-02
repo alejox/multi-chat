@@ -41,6 +41,10 @@ bool isLookupFailure(int status);
 // Consulta el perfil del canal. Bloquea (red).
 Profile fetchProfile(const SourceInfo &source);
 
+// A made-up support message to try the overlays and the voice without a real one. `index` picks
+// the kind in turn: Super Chat, bits, subscription, Kicks, gifted subs and raid.
+QJsonObject testSupportMessage(int index, const QString &channel);
+
 std::shared_ptr<Connector> createConnector(const SourceInfo &source, Connector::PostFn post,
 					   Connector::ReportFn report);
 

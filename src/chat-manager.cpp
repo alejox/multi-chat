@@ -173,6 +173,13 @@ void ChatManager::setThirdPartyEmotes(bool on)
 	tick();
 }
 
+void ChatManager::sendTestSupport()
+{
+	QJsonObject message = chat::testSupportMessage(testSupportIndex_++, QStringLiteral("demo"));
+	message.insert("source", QStringLiteral("demo:demo"));
+	receive(message);
+}
+
 void ChatManager::adoptLegacyPreview(bool legacyPreview)
 {
 	QMetaObject::invokeMethod(
