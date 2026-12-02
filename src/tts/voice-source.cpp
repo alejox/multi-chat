@@ -208,11 +208,14 @@ void readAloud(const QJsonObject &message, bool featured = false)
 	}
 }
 
-// Cada mensaje nuevo, salvo con "solo leer mensajes del chat destacado": entonces se lee
-// únicamente el que se destaca (clic en el dock), en el momento de destacarlo.
+// Cada mensaje nuevo, salvo con "solo leer mensajes del chat destacado": entonces se lee el que
+// se destaca (clic en el dock), en el momento de destacarlo.
 void onMessage(const QJsonObject &message)
 {
-	if (!ChatManager::instance().voiceSettings().featuredOnly)
+	// Con las dos casillas se suman: los destacados (onFeatured) y, de lo que va llegando, solo
+	// las donaciones y suscripciones (lo filtra supportOnly en las opciones).
+	const tts::VoiceSettings settings = ChatManager::instance().voiceSettings();
+	if (!settings.featuredOnly || settings.supportOnly)
 		readAloud(message);
 }
 

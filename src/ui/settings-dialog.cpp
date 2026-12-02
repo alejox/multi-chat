@@ -29,6 +29,7 @@
 #include <QDialog>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonArray>
@@ -489,16 +490,21 @@ private:
 			}
 
 		// Platforms: the filters apply to every mode.
+		// En una rejilla de tres columnas: una fila que se reparte sola quedaba recortada.
 		auto *platformsBox = new QWidget(page);
-		auto *platformsRow = new FlowLayout(platformsBox, 12);
+		auto *platformsRow = new QGridLayout(platformsBox);
 		platformsRow->setContentsMargins(0, 0, 0, 0);
+		platformsRow->setHorizontalSpacing(12);
 		const QString readPlatform = i18n::tr("Voice.ReadPlatform");
+		int cell = 0;
 		for (const platforms::Platform &platform : platforms::kAll) {
 			const QString id = QString::fromUtf8(platform.id);
 			auto *box = new QCheckBox(readPlatform.arg(chat::platformName(id)), platformsBox);
 			readPlatforms_.insert(id, box);
-			platformsRow->addWidget(box);
+			platformsRow->addWidget(box, cell / 3, cell % 3);
+			++cell;
 		}
+		platformsRow->setColumnStretch(3, 1);
 		layout->addWidget(platformsBox);
 
 		auto *skipRow = new QHBoxLayout();
