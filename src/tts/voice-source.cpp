@@ -126,6 +126,7 @@ tts::SpeechOptions speechOptions(const tts::VoiceSettings &settings)
 	// escuchar la voz sin estar en directo. Mientras se transmite se descartan en onMessage.
 	options.allowedPlatforms.insert(QStringLiteral("demo"));
 	options.maxLength = settings.maxLength;
+	options.supportOnly = settings.supportOnly;
 	return options;
 }
 
@@ -171,7 +172,8 @@ QJsonObject messageIdentity(const QJsonObject &message)
 	return identity;
 }
 
-void readAloud(const QJsonObject &message)
+// featured: el mensaje lo eligió quien transmite, así que se lee aunque no sea una donación.
+void readAloud(const QJsonObject &message, bool featured = false)
 {
 	if (message.value(QStringLiteral("platform")).toString() == QStringLiteral("demo") &&
 	    obs_frontend_streaming_active())
@@ -184,7 +186,10 @@ void readAloud(const QJsonObject &message)
 			continue;
 		// The filters (platforms, blocked words, recovered messages) gate every mode: what would
 		// not be read makes no sound either.
-		const QString text = tts::speechTextForMessage(message, s->options);
+		tts::SpeechOptions options = s->options;
+		if (featured)
+			options.supportOnly = false;
+		const QString text = tts::speechTextForMessage(message, options);
 		if (text.isEmpty())
 			continue;
 		std::shared_ptr<const tts::PcmBuffer> sound;
@@ -214,7 +219,7 @@ void onMessage(const QJsonObject &message)
 void onFeatured(const QJsonObject &message)
 {
 	if (!message.isEmpty() && ChatManager::instance().voiceSettings().featuredOnly)
-		readAloud(message);
+		readAloud(message, true);
 }
 
 // A message deleted by moderators (or hidden from the dock), or every message of a banned or

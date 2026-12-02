@@ -50,6 +50,9 @@ struct VoiceSettings {
 	bool readAuthor = true;
 	// Only the messages the streamer features (click in the dock) are read or make a sound.
 	bool featuredOnly = false;
+	// Only donations and subscriptions are read (tts::isSupportMessage). A featured message is
+	// read anyway when featuredOnly is on.
+	bool supportOnly = false;
 	QStringList mutedPlatforms; // platform ids whose messages are not read
 	int maxLength = 200;        // characters of the content, the author not counted
 	QString soundFile;          // WAV for the notification sound; empty = the built-in chime

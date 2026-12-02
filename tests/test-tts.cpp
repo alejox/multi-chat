@@ -250,12 +250,46 @@ private slots:
 		QCOMPARE(v.ratePercent, 50);
 		QVERIFY(v.readAuthor);
 		QVERIFY(!v.featuredOnly);
+		QVERIFY(!v.supportOnly);
 		QVERIFY(v.readsPlatform("twitch"));
 		QVERIFY(v.readsPlatform("starvios"));
 		QCOMPARE(v.maxLength, 200);
 		QCOMPARE(v.soundFile, QString());
 		QCOMPARE(v.soundCooldownMs, 1500);
 		QCOMPARE(VoiceSettings::fromJson(QJsonObject()), v);
+	}
+
+	void supportOnlyReadsDonationsAndSubscriptions()
+	{
+		SpeechOptions options;
+		options.allowedPlatforms = {"twitch", "youtube", "kick"};
+		options.supportOnly = true;
+		auto message = [](const char *platform, const char *kind, const char *text) {
+			return QJsonObject{{"platform", platform}, {"kind", kind}, {"author", "Ana"},
+					   {"parts", QJsonArray{QJsonObject{{"type", "text"}, {"text", text}}}}};
+		};
+		// El chat normal no se lee.
+		QVERIFY(speechTextForMessage(message("twitch", "chat", "hola"), options).isEmpty());
+		// Donaciones y suscripciones, sí.
+		QJsonObject superChat = message("youtube", "highlight", "gracias");
+		superChat.insert("amount", "$5.00");
+		QVERIFY(!speechTextForMessage(superChat, options).isEmpty());
+		QJsonObject sub = message("twitch", "highlight", "");
+		sub.insert("system", "Ana subscribed for 3 months");
+		QVERIFY(!speechTextForMessage(sub, options).isEmpty());
+		// Un canje de recompensa y un anuncio están destacados, pero no son apoyo.
+		QJsonObject reward = message("kick", "highlight", "ya");
+		reward.insert("systemKey", "Event.Reward");
+		reward.insert("system", "Ana redeemed Hidratarse");
+		QVERIFY(!isSupportMessage(reward));
+		QVERIFY(speechTextForMessage(reward, options).isEmpty());
+		QJsonObject announcement = message("twitch", "highlight", "aviso");
+		announcement.insert("accent", "#9146ff");
+		QVERIFY(speechTextForMessage(announcement, options).isEmpty());
+		// Sin la opción, todo se lee como siempre.
+		options.supportOnly = false;
+		QVERIFY(!speechTextForMessage(message("twitch", "chat", "hola"), options).isEmpty());
+		QVERIFY(!speechTextForMessage(reward, options).isEmpty());
 	}
 
 	void voiceSettingsRoundTripAndClamp()
@@ -267,6 +301,7 @@ private slots:
 		v.ratePercent = 70;
 		v.readAuthor = false;
 		v.featuredOnly = true;
+		v.supportOnly = true;
 		v.mutedPlatforms = {"kick"};
 		v.maxLength = 300;
 		v.soundFile = "/tmp/ding.wav";

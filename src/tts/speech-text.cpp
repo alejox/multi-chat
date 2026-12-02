@@ -139,10 +139,26 @@ QStringList parseBlockedWords(const QString &text)
 	return words;
 }
 
+bool isSupportMessage(const QJsonObject &message)
+{
+	if (message.value(QStringLiteral("kind")).toString() != QStringLiteral("highlight"))
+		return false;
+	// Canje de recompensa (puntos del canal): destacado, pero no es una donación.
+	if (message.value(QStringLiteral("systemKey")).toString().startsWith(QStringLiteral("Event.Reward")))
+		return false;
+	// Anuncio de Twitch (/announce): es el único destacado de Twitch con color propio.
+	if (message.value(QStringLiteral("platform")).toString() == QStringLiteral("twitch") &&
+	    message.contains(QStringLiteral("accent")))
+		return false;
+	return true;
+}
+
 QString speechTextForMessage(const QJsonObject &message, const SpeechOptions &options)
 {
 	const QString platform = message.value(QStringLiteral("platform")).toString();
 	if (!options.allowedPlatforms.contains(platform))
+		return {};
+	if (options.supportOnly && !isSupportMessage(message))
 		return {};
 	// Llegó tarde al reconectar: se muestra, pero leerlo ahora sonaría fuera de tiempo.
 	if (message.value(QStringLiteral("recovered")).toBool())

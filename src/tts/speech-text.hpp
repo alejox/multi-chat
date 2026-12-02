@@ -21,7 +21,13 @@ struct SpeechOptions {
 	// Una coincidencia (palabra completa, sin distinguir mayúsculas) en el autor que se lee o en el
 	// contenido descarta todo el mensaje. El texto fijo de authorFormat no cuenta.
 	QStringList blockedWords;
+	// Solo donaciones y suscripciones (ver isSupportMessage); el resto del chat no se lee.
+	bool supportOnly = false;
 };
+
+// Un mensaje de apoyo: donación (Super Chat, bits, Kicks, Starvies, regalos de TikTok), suscripción,
+// membresía, regalo de suscripciones o raid. No cuentan los canjes de recompensas ni los anuncios.
+bool isSupportMessage(const QJsonObject &message);
 
 // Quita enlaces y emojis y deja un solo espacio entre palabras.
 QString cleanSpeechText(const QString &text);
