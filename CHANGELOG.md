@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.2
+
+### Español
+
+- **Nuevo:** casilla «Solo leer mensajes del chat destacado» en la pestaña Voz. Con ella la voz no lee todo el chat: solo el mensaje que destacas desde el dock.
+
+### English
+
+- **New:** "Only read featured chat messages" checkbox in the Voice tab. With it the voice does not read the whole chat: only the message you feature from the dock.
+
 ## 2.5.1
 
 ### Español
