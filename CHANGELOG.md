@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.8
+
+### Español
+
+- **Mejora:** en el dock, los GIF del chat de Twitch ahora se ven grandes y animados, en vez de una miniatura quieta.
+
+### English
+
+- **Improved:** in the dock, Twitch chat GIFs now show large and animated, instead of a small still image.
+
 ## 2.5.7
 
 ### Español
