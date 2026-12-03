@@ -3,6 +3,7 @@
 #include "platforms.hpp"
 #include "message.hpp"
 #include "emotes.hpp"
+#include <QUrl>
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -159,6 +160,55 @@ QJsonArray dropLeadingText(const QJsonArray &parts, qsizetype count)
 			}
 		}
 		out.append(p);
+	}
+	return out;
+}
+
+// Los GIF de GIPHY que Twitch deja mandar en el chat. En el texto llega "[Título GIF by autor]" y en
+// la etiqueta gifs, "inicio-fin|id|dirección" (posiciones en caracteres Unicode, como los emotes).
+// Cada uno pasa a ser un emote marcado con gif, que la fuente dibuja grande.
+QJsonArray applyGifs(const QJsonArray &parts, const QString &body, const QString &tag)
+{
+	if (tag.isEmpty())
+		return parts;
+	const QList<uint> points = body.toUcs4();
+	QJsonArray out = parts;
+	for (const QString &entry : tag.split(',', Qt::SkipEmptyParts)) {
+		const QStringList fields = entry.split('|');
+		if (fields.size() < 3)
+			continue;
+		const QUrl url(fields.at(2));
+		const QString host = url.host();
+		if (url.scheme() != QLatin1String("https") ||
+		    !(host == QLatin1String("giphy.com") || host.endsWith(QLatin1String(".giphy.com"))))
+			continue;
+		const QStringList range = fields.at(0).split('-');
+		bool okStart = false, okEnd = false;
+		const qsizetype start = range.value(0).toLongLong(&okStart), end = range.value(1).toLongLong(&okEnd);
+		if (!okStart || !okEnd || start < 0 || end < start || end >= points.size())
+			continue;
+		const QString label = QString::fromUcs4(reinterpret_cast<const char32_t *>(points.constData()) + start,
+							end - start + 1);
+		QJsonArray next;
+		bool placed = false;
+		for (const QJsonValue v : out) {
+			const QJsonObject p = v.toObject();
+			const QString text = p.value("text").toString();
+			const qsizetype at = placed || p.value("type").toString() != "text" ? -1 : text.indexOf(label);
+			if (at < 0) {
+				next.append(p);
+				continue;
+			}
+			placed = true;
+			if (!text.left(at).trimmed().isEmpty())
+				next.append(textPart(text.left(at)));
+			QJsonObject gif = emotePart(url.toString(), label);
+			gif.insert("gif", true);
+			next.append(gif);
+			if (!text.mid(at + label.size()).trimmed().isEmpty())
+				next.append(textPart(text.mid(at + label.size())));
+		}
+		out = next;
 	}
 	return out;
 }
@@ -322,7 +372,7 @@ QJsonObject toMessage(const IrcMessage &msg, const QString &channel, const Badge
 			o.kind = "highlight";
 			o.amount = bits + " bits";
 		}
-		QJsonArray parts = splitEmotes(body, msg.tags.value("emotes"));
+		QJsonArray parts = applyGifs(splitEmotes(body, msg.tags.value("emotes")), body, msg.tags.value("gifs"));
 		// Twitch empieza la respuesta con "@autor ": ya se ve en la línea de la respuesta.
 		if (!o.replyAuthor.isEmpty()) {
 			for (const QString &name : {o.replyAuthor, msg.tags.value("reply-parent-user-login")}) {

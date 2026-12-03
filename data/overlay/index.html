@@ -35,6 +35,9 @@
   .author { font-weight: 800; }
   .body { font-weight: var(--fw, 500); }
   .emote { height: 1.6em; vertical-align: middle; margin: -.3em .05em; }
+  /* Los GIF del chat de Twitch: grandes y en su propia línea (en horizontal, del alto de la cinta). */
+  .emote.gif { display: block; height: auto; max-height: 7em; max-width: 100%; margin: .2em 0; border-radius: .3em; }
+  body.h .emote.gif { display: inline-block; height: 1.6em; max-height: none; margin: -.3em .05em; border-radius: .15em; }
   .bimg { height: 1.05em; width: auto; vertical-align: -.17em; margin-right: .25em; }
   .noicons .pf, .nobadges .badge, .nobadges .bimg { display: none; }
   /* Respuesta: el mensaje al que contesta, en una línea pequeña encima. */
@@ -166,7 +169,7 @@ function renderBody(m, authorColorValue) {
     if (p.type === 'emote' && !src) {
       body.appendChild(document.createTextNode(p.name || ''));
     } else if (p.type === 'emote') {
-      const img = el('img', 'emote');
+      const img = el('img', p.gif ? 'emote gif' : 'emote');
       img.src = src;
       img.alt = p.name;
       img.onerror = () => img.replaceWith(document.createTextNode(p.name));

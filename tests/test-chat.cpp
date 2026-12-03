@@ -1521,6 +1521,24 @@ private slots:
 		QVERIFY(!images[2].toObject().contains("role")); // de evento: sin rol
 
 		// Respuesta: el "@autor " del principio sobra (se ve en la línea de la respuesta).
+		// Un GIF de GIPHY: el texto entre corchetes pasa a ser la imagen.
+		const QJsonObject gif = twitch::toMessage(
+			twitch::parseIrc(
+				"@display-name=Page6atr;emotes=;gifs=0-30|f5XoT6Bf0Vj8RqEP5p|https://media0.giphy.com/media/"
+				"f5XoT6Bf0Vj8RqEP5p/giphy.gif?cid=095d&ep=v1_gifs_search&rid=giphy.gif&ct=g;id=g1 "
+				":page6atr!page6atr@page6atr.tmi.twitch.tv PRIVMSG #c :[The Best Crown GIF by TV Land]"),
+			"c");
+		QCOMPARE(gif["parts"].toArray().size(), 1);
+		QCOMPARE(gif["parts"][0]["type"].toString(), QString("emote"));
+		QVERIFY(gif["parts"][0]["gif"].toBool());
+		QCOMPARE(gif["parts"][0]["name"].toString(), QString("[The Best Crown GIF by TV Land]"));
+		QVERIFY(gif["parts"][0]["url"].toString().startsWith("https://media0.giphy.com/media/f5XoT6Bf0Vj8RqEP5p/"));
+		// Una dirección que no es de GIPHY se queda como texto.
+		const QJsonObject fake = twitch::toMessage(
+			twitch::parseIrc("@display-name=X;emotes=;gifs=0-4|a|https://evil.example/giphy.com/a.gif;id=g2 "
+					     ":x!x@x.tmi.twitch.tv PRIVMSG #c :[GIF]"),
+			"c");
+		QCOMPARE(fake["parts"][0]["type"].toString(), QString("text"));
 		const QJsonObject reply = twitch::toMessage(
 			twitch::parseIrc("@badges=moderator/1;display-name=Leo;first-msg=1;id=r1;reply-parent-display-name=Ana;"
 					 "reply-parent-msg-body=¿qué\\sjuego\\ses?;reply-parent-user-login=ana "
