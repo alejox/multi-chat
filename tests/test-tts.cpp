@@ -563,11 +563,12 @@ private slots:
 		o.includeAuthor = true;
 		QCOMPARE(speechTextForMessage(message("", "Ana", "twitch", sys), o), QString("Ana se suscribió por 6 meses"));
 		QCOMPARE(speechTextForMessage(message("gracias", "Ana", "twitch", sys), o),
-			 QString("Ana se suscribió por 6 meses. gracias"));
+			 QString("Ana dice: gracias")); // con comentario, el aviso no se lee
 
 		sys.system = "Miembro hace 6 meses!";
 		QCOMPARE(speechTextForMessage(message("gracias", "Ana", "youtube", sys), o),
-			 QString("Ana, Miembro hace 6 meses! gracias"));
+			 QString("Ana dice: gracias"));
+		QCOMPARE(speechTextForMessage(message("", "Ana", "youtube", sys), o), QString("Ana, Miembro hace 6 meses!"));
 		o.includeAuthor = false;
 		QCOMPARE(speechTextForMessage(message("", "Ana", "youtube", sys), o), QString("Miembro hace 6 meses!"));
 	}

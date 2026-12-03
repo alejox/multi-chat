@@ -168,7 +168,10 @@ QString speechTextForMessage(const QJsonObject &message, const SpeechOptions &op
 		return spokenOrEmpty(platform == QStringLiteral("starvios") ? withoutEmoteCodes(text) : text);
 	};
 	const QString body = spokenPart(bodyText(message));
-	const QString system = spokenPart(message.value(QStringLiteral("system")).toString());
+	// El aviso de la plataforma ("se suscribió…", "subscribed with Prime…") solo se lee cuando no
+	// hay comentario: si lo hay, se lee el comentario como un mensaje normal.
+	const QString system =
+		body.isEmpty() ? spokenPart(message.value(QStringLiteral("system")).toString()) : QString();
 	if (body.isEmpty() && system.isEmpty())
 		return {};
 

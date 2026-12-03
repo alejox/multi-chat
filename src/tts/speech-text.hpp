@@ -38,8 +38,9 @@ QStringList parseBlockedWords(const QString &text);
 // Texto a leer, o vacío si el mensaje no se debe leer (plataforma no elegida, mensaje recuperado al
 // reconectar). En Starvios se omiten los :código: de los emotes. El orden de lectura es:
 //   - /me (action): "autor acción", sin el formato, porque el autor es el sujeto de la frase.
-//   - Texto de sistema (suscripciones, regalos...): se lee tal cual y después el comentario, si
-//     lo hay. Ya suele nombrar a la persona; si no la nombra, se antepone "autor, ".
+//   - Texto de sistema (suscripciones, regalos...): se lee solo si no trae comentario. Ya suele
+//     nombrar a la persona; si no la nombra, se antepone "autor, ". Con comentario se lee el
+//     comentario como un mensaje normal, sin el aviso.
 //   - Mensaje normal: authorFormat con el autor y el texto.
 QString speechTextForMessage(const QJsonObject &message, const SpeechOptions &options);
 
