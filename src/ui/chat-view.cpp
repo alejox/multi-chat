@@ -12,6 +12,8 @@
 #include <obs-module.h>
 #include <plugin-support.h>
 
+#include <QMovie>
+#include <QBuffer>
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QClipboard>
@@ -219,6 +221,53 @@ void ChatView::imageReady(const QString &url)
 			keep += qRound(after.height() - before.height());
 	}
 	bar->setValue(atBottom ? bar->maximum() : std::max(0, keep));
+	animate(url);
+}
+
+// Un GIF del chat: se anima cambiando la imagen del documento en cada cuadro. El tamaño no cambia,
+// así que basta repintar.
+void ChatView::animate(const QString &url)
+{
+	const QByteArray bytes = ImageCache::instance().data(url);
+	if (bytes.isEmpty())
+		return;
+	for (const QMovie *movie : movies_)
+		if (movie->objectName() == url)
+			return;
+	auto *buffer = new QBuffer(this);
+	buffer->setData(bytes);
+	buffer->open(QIODevice::ReadOnly);
+	auto *movie = new QMovie(buffer, QByteArray(), this);
+	buffer->setParent(movie);
+	movie->setObjectName(url);
+	movie->setCacheMode(QMovie::CacheNone);
+	if (!movie->isValid() || movie->frameCount() == 1) {
+		delete movie;
+		return;
+	}
+	connect(movie, &QMovie::frameChanged, this, [this, movie, url] {
+		document()->addResource(QTextDocument::ImageResource, QUrl(url), movie->currentImage());
+		viewport()->update();
+	});
+	movies_.append(movie);
+	while (movies_.size() > 6)
+		delete movies_.takeFirst(); // queda en su último cuadro
+	if (isVisible())
+		movie->start();
+}
+
+void ChatView::showEvent(QShowEvent *event)
+{
+	QTextBrowser::showEvent(event);
+	for (QMovie *movie : movies_)
+		movie->state() == QMovie::Paused ? movie->setPaused(false) : movie->start();
+}
+
+void ChatView::hideEvent(QHideEvent *event)
+{
+	QTextBrowser::hideEvent(event);
+	for (QMovie *movie : movies_)
+		movie->setPaused(true);
 }
 
 QVariant ChatView::loadResource(int type, const QUrl &name)
@@ -333,7 +382,15 @@ QString ChatView::html(const QJsonObject &m) const
 			      : QStringLiteral("<span style=\"color:%1;\">:</span> <span>").arg(muted.name());
 		for (const QJsonValue v : parts) {
 			const QJsonObject p = v.toObject();
-			if (p.value("type").toString() == "emote")
+			if (p.value("type").toString() == "emote" && p.value("gif").toBool()) {
+				// Un GIF del chat de Twitch: grande y en su propia línea, y animado.
+				const QString url = p.value("url").toString();
+				ImageCache::instance().keepData(url);
+				out += QStringLiteral("<br><img src=\"%1\" height=\"%2\" title=\"%3\">")
+					       .arg(url.toHtmlEscaped())
+					       .arg(emoteSize_ * 4)
+					       .arg(p.value("name").toString().toHtmlEscaped());
+			} else if (p.value("type").toString() == "emote")
 				out += QStringLiteral("<img src=\"%1\" height=\"%2\" title=\"%3\">")
 					       .arg(p.value("url").toString().toHtmlEscaped())
 					       .arg(emoteSize_)

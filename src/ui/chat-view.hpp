@@ -9,6 +9,7 @@
 #include <QTextBrowser>
 
 class QLabel;
+class QMovie;
 class QToolButton;
 
 // Vista de mensajes. Los emotes se descargan aparte y se pintan cuando llegan.
@@ -54,6 +55,8 @@ protected:
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void keyPressEvent(QKeyEvent *event) override;
 	void resizeEvent(QResizeEvent *event) override;
+	void showEvent(QShowEvent *event) override;
+	void hideEvent(QHideEvent *event) override;
 	void contextMenuEvent(QContextMenuEvent *event) override;
 	// Copying a selection gives plain text only.
 	QMimeData *createMimeDataFromSelection() const override;
@@ -63,6 +66,7 @@ private:
 	void rebuild();
 	bool isAtBottom() const;
 	void imageReady(const QString &url);
+	void animate(const QString &url);
 	void updatePill();
 	void placeFeaturedBar();
 	QColor featuredColor() const;
@@ -82,4 +86,6 @@ private:
 	QToolButton *featuredPause_ = nullptr;
 	int unread_ = 0;
 	bool rebuilding_ = false;
+	// Los GIF del chat que se están animando (los últimos pocos; el resto se queda quieto).
+	QList<QMovie *> movies_;
 };
