@@ -13,6 +13,16 @@ its items before installing (the Spanish ones when OBS is in Spanish, the Englis
 
 - **New:** instant YouTube chat. If you sign in with Google (Settings → YouTube), YouTube sends each message as soon as it is written, instead of being checked every 2 seconds. It is optional; the README explains how to set it up.
 
+## 2.5.7
+
+### Español
+
+- **Nuevo:** los GIF de GIPHY que Twitch deja mandar en el chat (suscriptores de nivel 2 o más) ahora se ven como imagen en la fuente y en el chat destacado, en vez del texto «[… GIF by …]».
+
+### English
+
+- **New:** the GIPHY GIFs that Twitch lets viewers send in chat (tier 2 subscribers and above) now show as an image in the source and in the featured chat, instead of the "[… GIF by …]" text.
+
 ## 2.5.6
 
 ### Español
