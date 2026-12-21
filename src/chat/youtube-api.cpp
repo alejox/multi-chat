@@ -364,6 +364,7 @@ QJsonObject toMessage(const QJsonObject &item, const QString &channel)
 	o.authorId = author.value("channelId").toString();
 	if (o.authorId.isEmpty())
 		o.authorId = snippet.value("authorChannelId").toString();
+	o.avatar = author.value("profileImageUrl").toString();
 	if (author.value("isChatOwner").toBool())
 		o.badges << QStringLiteral("owner");
 	if (author.value("isChatModerator").toBool())
