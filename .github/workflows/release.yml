@@ -49,6 +49,9 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.publish == 'true'
     uses: ./.github/workflows/build.yml
+    with:
+      sign: true
+    secrets: inherit
 
   publish:
     needs: [prepare, build]

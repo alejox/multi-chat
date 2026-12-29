@@ -8,7 +8,17 @@ on:
     tags-ignore: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Firmar y notarizar el plugin de macOS
+        type: boolean
+        default: true
   workflow_call:
+    inputs:
+      sign:
+        description: Firmar y notarizar el plugin de macOS (el que llama pasa los secretos)
+        type: boolean
+        default: false
 
 jobs:
   # Parsers de Twitch, YouTube y Kick (solo Qt Core, sin OBS ni red).
@@ -50,6 +60,18 @@ jobs:
         run: |
           set -o pipefail
           cmake --build --preset macos-ci 2>&1 | tee build.log || { echo "--- errores"; grep -E "error:|warning:" build.log | sort -u; exit 1; }
+      # Solo al publicar o a mano: los push y los pull requests no usan el certificado.
+      - name: Firmar y notarizar
+        if: inputs.sign
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          plugin="$(find build_macos -type d -name 'obs-multichat.plugin' -path '*RelWithDebInfo*' | head -1)"
+          .github/scripts/sign-macos.sh "$plugin"
       - name: Empaquetar
         run: |
           plugin="$(find build_macos -type d -name 'obs-multichat.plugin' -path '*RelWithDebInfo*' | head -1)"
